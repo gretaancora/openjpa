@@ -48,7 +48,7 @@ jobs:
         run: mvn -B clean install --file pom.xml
       - name: Report JaCoCo
         if: always() && matrix.java == 17
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: jacoco-reports
           path: |
@@ -83,7 +83,7 @@ jobs:
         run: mvn -B -Ppit -pl openjpa-persistence,openjpa-jdbc verify
       - name: Report PIT
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: pit-reports
           path: |
