@@ -1,0 +1,94 @@
+# Milestone 4 (ISW2): CI della campagna di test sul fork di OpenJPA.
+# Sostituisce i workflow di Apache, rimossi insieme ai test. Compila l'intero progetto ed esegue i test
+# in un ambiente pulito, con le stesse versioni di Java della CI di Apache (17 e 21): il risultato non
+# dipende da cio' che c'e' sulla macchina locale (~/.m2, variabili d'ambiente, file non committati).
+# Il mutation testing con PIT e' lento: si lancia a mano (Actions > Test campaign CI > Run workflow).
+name: Test campaign CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      mutation:
+        description: 'Esegui anche il mutation testing con PIT'
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAVEN_OPTS: -Dmaven.artifact.threads=256 -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java: [17, 21]
+    name: build e test (Java ${{ matrix.java }})
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Setup Java JDK
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: 'zulu'
+          java-version: ${{ matrix.java }}
+      - name: Cache Maven packages
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.m2
+          key: cache-${{ matrix.java }}
+          restore-keys: cache-${{ matrix.java }}
+      - name: Build e test
+        run: mvn -B clean install --file pom.xml
+      - name: Report JaCoCo
+        if: always() && matrix.java == 17
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-reports
+          path: |
+            openjpa-persistence/target/site/jacoco/
+            openjpa-jdbc/target/site/jacoco/
+          if-no-files-found: ignore
+      # gli artefatti SNAPSHOT sono quelli del fork appena compilato: non vanno in cache
+      - name: Remove snapshots before caching
+        run: find ~/.m2 -name '*SNAPSHOT' | xargs rm -Rf
+
+  mutation:
+    if: github.event_name == 'workflow_dispatch' && inputs.mutation
+    needs: build
+    runs-on: ubuntu-latest
+    name: mutation testing (PIT)
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Setup Java JDK
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: 'zulu'
+          java-version: 17
+      - name: Cache Maven packages
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.m2
+          key: cache-17
+          restore-keys: cache-17
+      - name: Build
+        run: mvn -B install -DskipTests --file pom.xml
+      - name: PIT
+        run: mvn -B -Ppit -pl openjpa-persistence,openjpa-jdbc verify
+      - name: Report PIT
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pit-reports
+          path: |
+            openjpa-persistence/target/pit-reports/
+            openjpa-jdbc/target/pit-reports/
+          if-no-files-found: ignore
+      - name: Remove snapshots before caching
+        run: find ~/.m2 -name '*SNAPSHOT' | xargs rm -Rf

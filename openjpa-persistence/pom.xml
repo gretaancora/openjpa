@@ -35,8 +35,41 @@
     <name>OpenJPA Persistence</name>
     <description>OpenJPA Persistence</description>
 
+    <!-- Milestone 4: copertura (JaCoCo) e mutation testing (PIT) sulla classe sotto test -->
+    <properties>
+        <!-- JaCoCo mette il suo agente nella proprieta' argLine, ma Surefire in questo progetto usa
+             surefire.jvm.args: l'agente va aggiunto qui, altrimenti la copertura resta vuota senza errori.
+             argLine e' vuota quando JaCoCo non viene eseguito. -->
+        <argLine></argLine>
+        <surefire.jvm.args>@{argLine} ${test.jvm.arguments}</surefire.jvm.args>
+        <!-- classe mutata da PIT e test usati (di default tutti i test il cui nome inizia con la classe;
+             per misurare una sola suite: -Dpit.targetTests=<nome completo della classe di test>) -->
+        <pit.targetClasses>org.apache.openjpa.persistence.XMLPersistenceMetaDataParser*</pit.targetClasses>
+        <pit.targetTests>org.apache.openjpa.persistence.XMLPersistenceMetaDataParser*Test</pit.targetTests>
+    </properties>
+
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <id>jacoco-prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>jacoco-report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -84,5 +117,67 @@
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
         </dependency>
+        <!-- Milestone 4 -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-junit-jupiter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.vintage</groupId>
+            <artifactId>junit-vintage-engine</artifactId>
+        </dependency>
     </dependencies>
+
+    <profiles>
+        <!-- Milestone 4: mutation testing con PIT, eseguito solo su richiesta (mvn -Ppit ... verify) -->
+        <profile>
+            <id>pit</id>
+            <properties>
+                <jacoco.skip>true</jacoco.skip>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-maven</artifactId>
+                        <version>${pitest.version}</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.pitest</groupId>
+                                <artifactId>pitest-junit5-plugin</artifactId>
+                                <version>${pitest.junit5.version}</version>
+                            </dependency>
+                        </dependencies>
+                        <configuration>
+                            <targetClasses>
+                                <param>${pit.targetClasses}</param>
+                            </targetClasses>
+                            <targetTests>
+                                <param>${pit.targetTests}</param>
+                            </targetTests>
+                            <parseSurefireConfig>false</parseSurefireConfig>
+                            <timestampedReports>false</timestampedReports>
+                            <outputFormats>
+                                <param>HTML</param>
+                                <param>XML</param>
+                            </outputFormats>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>pit-mutation-coverage</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>mutationCoverage</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
