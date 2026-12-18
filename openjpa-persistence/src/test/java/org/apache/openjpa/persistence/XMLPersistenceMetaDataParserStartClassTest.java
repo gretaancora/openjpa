@@ -30,9 +30,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_SMART_NULLS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.LinkedHashMap;
@@ -441,6 +445,34 @@ class XMLPersistenceMetaDataParserStartClassTest {
         assertTrue(parser.startClass(ENTITY, soloClassEMetadataComplete("1")));
 
         assertValoriDiDefault(registrata(Author.class));
+    }
+
+    /**
+     * Come T18, guardando quale accesso il metodo chiede al repository stub. Javadoc di MetaDataRepository:
+     * addMetaData(Class, int) popola i metadati con "the access type to use in populating metadata", mentre
+     * addMetaData(Class) usa "the default access type". Javadoc di PersistenceMetaDataDefaults.populate: se l'accesso
+     * e' sconosciuto "the access type is to be determined at first", in base alle annotazioni della classe. Con
+     * metadata-complete=true le annotazioni vanno ignorate (specifica 3.2, 12.2.3.1): il metodo non deve quindi
+     * passare AccessCode.UNKNOWN, che affiderebbe la scelta alle annotazioni. Nei test di integrazione, con repository
+     * e default reali, T18 fallisce perche' l'accesso diventa quello di @Access (D14): questo test dice da che parte
+     * dell'interfaccia nasce. Il primo controllo riguarda l'ambiente: senza nessuna chiamata, i never() passerebbero.
+     */
+    @Test
+    @Disabled("Difetto D14, nel parser: con metadata-complete=true chiede ad addMetaData un accesso sconosciuto (0), "
+            + "che i default reali prendono da @Access")
+    @DisplayName("T18c come T18, con verify sul repository: l'accesso chiesto ad addMetaData non e' sconosciuto")
+    void t18c_metadataCompleteAccessoChiestoAlRepository() throws SAXException {
+        annotazioniLette(false);
+
+        assertTrue(parser.startClass(ENTITY, soloClassEMetadataComplete("true")));
+
+        long chiamate = mockingDetails(repos).getInvocations().stream()
+                .filter(i -> "addMetaData".equals(i.getMethod().getName()) && Author.class.equals(i.getArgument(0)))
+                .count();
+        assertTrue(chiamate > 0, "ambiente: il metodo non ha aggiunto la classe con addMetaData");
+        assertAll(
+                () -> verify(repos, never()).addMetaData(eq(Author.class), eq(AccessCode.UNKNOWN)),
+                () -> verify(repos, never()).addMetaData(eq(Author.class), eq(AccessCode.UNKNOWN), anyBoolean()));
     }
 
     /** Atteso dedotto dalla regola generale della specifica (12.1): l'XML prevale sulle annotazioni. */
