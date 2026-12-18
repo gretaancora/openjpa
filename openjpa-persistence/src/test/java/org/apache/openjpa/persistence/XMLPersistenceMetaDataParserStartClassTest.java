@@ -23,13 +23,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.RETURNS_SMART_NULLS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -38,13 +38,16 @@ import static org.mockito.Mockito.when;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.apache.openjpa.conf.Compatibility;
 import org.apache.openjpa.conf.OpenJPAConfiguration;
+import org.apache.openjpa.lib.conf.IntValue;
 import org.apache.openjpa.lib.log.Log;
 import org.apache.openjpa.lib.meta.SourceTracker;
 import org.apache.openjpa.meta.AccessCode;
 import org.apache.openjpa.meta.ClassMetaData;
 import org.apache.openjpa.meta.MetaDataModes;
 import org.apache.openjpa.meta.MetaDataRepository;
+import org.apache.openjpa.util.ClassResolver;
 import org.apache.openjpa.util.OpenJPAException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -56,6 +59,7 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.mockito.stubbing.Answer;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.AttributesImpl;
 import org.xml.sax.helpers.LocatorImpl;
@@ -72,6 +76,11 @@ import org.xml.sax.helpers.LocatorImpl;
  * <p>Configurazione, repository e parser delle annotazioni sono mock. {@link ClassMetaData} e' reale, perche' e'
  * l'oggetto che il metodo compila: i test ne leggono lo stato finale. Gli stub sono comuni a tutti i test e
  * nessun test li usa tutti: per questo la strictness e' LENIENT.</p>
+ *
+ * <p>La configurazione non inventa comportamenti: risponde solo alle chiamate stubbate e per le altre restituisce
+ * null oppure un segnaposto che, appena usato, ferma il test indicando la chiamata mancante. LENIENT non rende i
+ * mock piu' generici: evita solo di pretendere che il metodo usi ogni stub, cosa che in black-box non si sa.
+ * {@code ambienteImpostato} controlla l'ambiente prima di ogni test.</p>
  */
 @MockitoSettings(strictness = Strictness.LENIENT)
 class XMLPersistenceMetaDataParserStartClassTest {
@@ -109,12 +118,29 @@ class XMLPersistenceMetaDataParserStartClassTest {
         }
     }
 
+    /**
+     * Risposta della configurazione alle chiamate non stubbate: null per stringhe e array, e per gli altri oggetti un
+     * segnaposto di Mockito che, appena usato, ferma il test indicando la chiamata mancante. Sostituisce
+     * RETURNS_DEEP_STUBS, che inventava un comportamento per qualsiasi catena di chiamate.
+     */
+    private static final Answer<Object> NON_PREVISTA = i -> {
+        Class<?> tipo = i.getMethod().getReturnType();
+        return tipo == String.class || tipo.isArray() ? null : RETURNS_SMART_NULLS.answer(i);
+    };
+
     @BeforeEach
     void setUp() {
         ClassLoader loader = getClass().getClassLoader();
 
-        OpenJPAConfiguration conf = mock(OpenJPAConfiguration.class, RETURNS_DEEP_STUBS);
-        when(conf.getClassResolverInstance().getClassLoader(any(), any())).thenReturn(loader);
+        ClassResolver resolver = mock(ClassResolver.class);
+        when(resolver.getClassLoader(any(), any())).thenReturn(loader);
+        OpenJPAConfiguration conf = mock(OpenJPAConfiguration.class, NON_PREVISTA);
+        when(conf.getClassResolverInstance()).thenReturn(resolver);
+        when(conf.getLog(anyString())).thenReturn(mock(Log.class));
+        // opzioni di compatibilita': contenitore di dati, quindi reale, con i valori predefiniti di OpenJPA
+        when(conf.getCompatibilityInstance()).thenReturn(new Compatibility());
+        // ClassMetaData, alla creazione, si registra come listener di questo valore della configurazione
+        when(conf.getValue("DataCacheTimeout")).thenReturn(new IntValue("DataCacheTimeout"));
 
         // startClass richiede la factory concreta e da li' ottiene il parser delle annotazioni, che di base non
         // trova nulla. Default della persistence unit: nessuno schema, accesso sconosciuto
@@ -145,6 +171,17 @@ class XMLPersistenceMetaDataParserStartClassTest {
         locator.setLineNumber(1);
         locator.setColumnNumber(1);
         parser.setDocumentLocator(locator);
+        ambienteImpostato(loader);
+    }
+
+    /** Controlla che l'ambiente sia quello voluto, cosi' un errore del setup non viene scambiato per un difetto. */
+    private void ambienteImpostato(ClassLoader loader) {
+        assertAll("ambiente",
+                () -> assertTrue(metadati.isEmpty(), "repository inizialmente vuoto"),
+                () -> assertSame(loader, repos.getConfiguration().getClassResolverInstance()
+                        .getClassLoader(getClass(), null), "class loader della configurazione"),
+                () -> assertSame(annotazioni, ((PersistenceMetaDataFactory) repos.getMetaDataFactory())
+                        .getAnnotationParser(), "parser delle annotazioni fornito dalla factory"));
     }
 
     private void stubMetadati() {
@@ -659,4 +696,3 @@ class Persona {
 
 class Studente extends Persona {
 }
- 

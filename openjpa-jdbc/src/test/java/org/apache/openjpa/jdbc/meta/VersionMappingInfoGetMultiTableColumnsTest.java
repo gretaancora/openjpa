@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_SMART_NULLS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
@@ -58,6 +58,7 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.mockito.stubbing.Answer;
 
 /**
  * Test black-box di {@link VersionMappingInfo#getMultiTableColumns(Version, Column[], boolean)}.
@@ -70,6 +71,11 @@ import org.mockito.quality.Strictness;
  * <p>Classe, repository, configurazione e default di mapping sono mock. Tabelle, schemi, colonne, {@link Version},
  * {@link ClassMappingInfo} e {@link DBDictionary} sono reali, perche' contengono dati o regole sui tipi che un mock
  * dovrebbe inventare. Gli stub sono comuni a tutti i test: per questo la strictness e' LENIENT.</p>
+ *
+ * <p>La configurazione non inventa comportamenti: risponde solo alle chiamate stubbate e per le altre restituisce
+ * null oppure un segnaposto che, appena usato, ferma il test indicando la chiamata mancante. LENIENT non rende i
+ * mock piu' generici: evita solo di pretendere che il metodo usi ogni stub, cosa che in black-box non si sa.
+ * {@code ambienteImpostato} controlla l'ambiente prima di ogni test.</p>
  */
 @MockitoSettings(strictness = Strictness.LENIENT)
 class VersionMappingInfoGetMultiTableColumnsTest {
@@ -90,6 +96,16 @@ class VersionMappingInfoGetMultiTableColumnsTest {
     private static class Author {
     }
 
+    /**
+     * Risposta della configurazione alle chiamate non stubbate: null per stringhe e array, e per gli altri oggetti un
+     * segnaposto di Mockito che, appena usato, ferma il test indicando la chiamata mancante. Sostituisce
+     * RETURNS_DEEP_STUBS, che inventava un comportamento per qualsiasi catena di chiamate.
+     */
+    private static final Answer<Object> NON_PREVISTA = i -> {
+        Class<?> tipo = i.getMethod().getReturnType();
+        return tipo == String.class || tipo.isArray() ? null : RETURNS_SMART_NULLS.answer(i);
+    };
+
     @BeforeEach
     void setUp() {
         SchemaGroup gruppo = new SchemaGroup();
@@ -101,7 +117,8 @@ class VersionMappingInfoGetMultiTableColumnsTest {
         infoClasse.addSecondaryTable(DBIdentifier.newTable("SECONDARIA"));
         infoClasse.addSecondaryTable(DBIdentifier.newTable("SECONDARIA_2"));
 
-        JDBCConfiguration conf = mock(JDBCConfiguration.class, RETURNS_DEEP_STUBS);
+        JDBCConfiguration conf = mock(JDBCConfiguration.class, NON_PREVISTA);
+        when(conf.getLog(anyString())).thenReturn(mock(Log.class));
         when(conf.getSchema()).thenReturn(null);
         when(conf.getSchemasList()).thenReturn(new String[0]);
 
@@ -125,6 +142,18 @@ class VersionMappingInfoGetMultiTableColumnsTest {
 
         version = new Version(classe);
         when(classe.getVersion()).thenReturn(version);
+        ambienteImpostato();
+    }
+
+    /** Controlla che l'ambiente sia quello voluto, cosi' un errore del setup non viene scambiato per un difetto. */
+    private void ambienteImpostato() {
+        assertAll("ambiente",
+                () -> assertSame(version, version.getClassMapping().getVersion(), "versione coerente con la sua classe"),
+                () -> assertSame(info, version.getMappingInfo(), "informazioni sotto test associate alla versione"),
+                () -> assertSame(primaria, version.getClassMapping().getTable(), "tabella primaria della classe"),
+                () -> assertEquals(List.of("SECONDARIA", "SECONDARIA_2"),
+                        Arrays.stream(infoClasse.getSecondaryTableIdentifiers()).map(DBIdentifier::getName).toList(),
+                        "tabelle secondarie dichiarate"));
     }
 
     // ---------------------------------------------------------------- distribuzione tra le tabelle
@@ -365,6 +394,28 @@ class VersionMappingInfoGetMultiTableColumnsTest {
                 () -> assertFalse(io.isInsertable(1, true), "la seconda colonna accetta null"));
     }
 
+    /**
+     * Manuale (Surrogate Version Mapping): updatable di VersionColumn ha lo stesso significato di Column.updatable.
+     * A ogni aggiornamento ColumnVersionStrategy interroga isUpdatable con l'indice della colonna.
+     */
+    @ParameterizedTest(name = "colonna non aggiornabile = {0}")
+    @ValueSource(strings = { "V01", "V11" })
+    @Disabled("Difetto: come T14 e T14b, il limite di V01 si perde e quello di V11 finisce su V01")
+    @DisplayName("T14c ColumnIO: updatable=false resta sulla sua colonna")
+    void t14c_columnIONonAggiornabile(String bloccata) {
+        Column v01 = colonna("V01", "PRIMARIA", JavaTypes.INT);
+        Column v11 = colonna("V11", "SECONDARIA", JavaTypes.INT);
+        ("V01".equals(bloccata) ? v01 : v11).setFlag(Column.FLAG_UNUPDATABLE, true);
+
+        chiama(true, v01, v11);
+
+        ColumnIO io = info.getColumnIO();
+        assertNotNull(io, "ColumnIO dopo la chiamata");
+        assertAll(
+                () -> assertEquals(!"V01".equals(bloccata), io.isUpdatable(0, false), "V01 aggiornabile"),
+                () -> assertEquals(!"V11".equals(bloccata), io.isUpdatable(1, false), "V11 aggiornabile"));
+    }
+
     /** MappingDefaults.populateColumns riceve la tabella: i default possono dipendere da quella. */
     @Test
     @DisplayName("T15 default di mapping: applicati con la tabella di ogni colonna")
@@ -432,9 +483,8 @@ class VersionMappingInfoGetMultiTableColumnsTest {
                         () -> "colonna registrata nella tabella; presenti: " + Arrays.toString(tabella.getColumnNames())));
     }
 
-    /** UserException e' il tipo comune agli errori dovuti a cio' che l'utente ha dichiarato; include MetaDataException. */
+    /** UserException e' il tipo comune agli errori dovuti alle dichiarazioni dell'utente; include MetaDataException. */
     private void assertRifiutato(boolean adapt, Column... utente) {
         assertThrows(UserException.class, () -> chiama(adapt, utente));
     }
 }
- 

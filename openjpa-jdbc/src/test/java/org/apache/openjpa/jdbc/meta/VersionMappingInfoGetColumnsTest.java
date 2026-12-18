@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_SMART_NULLS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
@@ -59,6 +59,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.mockito.stubbing.Answer;
 
 /**
  * Test black-box di {@link VersionMappingInfo#getColumns(Version, Column[], boolean)}.
@@ -70,6 +71,11 @@ import org.mockito.quality.Strictness;
  * <p>Classe, repository, configurazione e default di mapping sono mock. Tabelle, schemi, colonne, {@link Version},
  * {@link ClassMappingInfo} e {@link DBDictionary} sono reali, perche' contengono dati o regole sui tipi che un mock
  * dovrebbe inventare. Gli stub sono comuni a tutti i test: per questo la strictness e' LENIENT.</p>
+ *
+ * <p>La configurazione non inventa comportamenti: risponde solo alle chiamate stubbate e per le altre restituisce
+ * null oppure un segnaposto che, appena usato, ferma il test indicando la chiamata mancante. LENIENT non rende i
+ * mock piu' generici: evita solo di pretendere che il metodo usi ogni stub, cosa che in black-box non si sa.
+ * {@code ambienteImpostato} controlla l'ambiente prima di ogni test.</p>
  */
 @MockitoSettings(strictness = Strictness.LENIENT)
 class VersionMappingInfoGetColumnsTest {
@@ -90,6 +96,16 @@ class VersionMappingInfoGetColumnsTest {
     private static class Author {
     }
 
+    /**
+     * Risposta della configurazione alle chiamate non stubbate: null per stringhe e array, e per gli altri oggetti un
+     * segnaposto di Mockito che, appena usato, ferma il test indicando la chiamata mancante. Sostituisce
+     * RETURNS_DEEP_STUBS, che inventava un comportamento per qualsiasi catena di chiamate.
+     */
+    private static final Answer<Object> NON_PREVISTA = i -> {
+        Class<?> tipo = i.getMethod().getReturnType();
+        return tipo == String.class || tipo.isArray() ? null : RETURNS_SMART_NULLS.answer(i);
+    };
+
     @BeforeEach
     void setUp() {
         SchemaGroup gruppo = new SchemaGroup();
@@ -98,7 +114,8 @@ class VersionMappingInfoGetColumnsTest {
         secondaria = schema.addTable(DBIdentifier.newTable("SECONDARIA"));
         infoClasse.addSecondaryTable(DBIdentifier.newTable("SECONDARIA"));
 
-        JDBCConfiguration conf = mock(JDBCConfiguration.class, RETURNS_DEEP_STUBS);
+        JDBCConfiguration conf = mock(JDBCConfiguration.class, NON_PREVISTA);
+        when(conf.getLog(anyString())).thenReturn(mock(Log.class));
         when(conf.getSchema()).thenReturn(null);
         when(conf.getSchemasList()).thenReturn(new String[0]);
 
@@ -122,6 +139,17 @@ class VersionMappingInfoGetColumnsTest {
 
         version = new Version(classe);
         when(classe.getVersion()).thenReturn(version);
+        ambienteImpostato();
+    }
+
+    /** Controlla che l'ambiente sia quello voluto, cosi' un errore del setup non viene scambiato per un difetto. */
+    private void ambienteImpostato() {
+        assertAll("ambiente",
+                () -> assertSame(version, version.getClassMapping().getVersion(), "versione coerente con la sua classe"),
+                () -> assertSame(info, version.getMappingInfo(), "informazioni sotto test associate alla versione"),
+                () -> assertSame(primaria, version.getClassMapping().getTable(), "tabella primaria della classe"),
+                () -> assertEquals(List.of("SECONDARIA"), Arrays.stream(infoClasse.getSecondaryTableIdentifiers())
+                        .map(DBIdentifier::getName).toList(), "tabelle secondarie dichiarate"));
     }
 
     // ---------------------------------------------------------------- adapt e stato della tabella
@@ -457,4 +485,3 @@ class VersionMappingInfoGetColumnsTest {
         assertThrows(MetaDataException.class, () -> info.getColumns(version, templates, adapt));
     }
 }
- 

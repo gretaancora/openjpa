@@ -28,9 +28,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_SMART_NULLS;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.InvocationTargetException;
@@ -39,14 +43,18 @@ import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.apache.openjpa.conf.Compatibility;
 import org.apache.openjpa.conf.OpenJPAConfiguration;
+import org.apache.openjpa.lib.conf.IntValue;
 import org.apache.openjpa.lib.log.Log;
 import org.apache.openjpa.meta.AccessCode;
 import org.apache.openjpa.meta.ClassMetaData;
 import org.apache.openjpa.meta.FieldMetaData;
 import org.apache.openjpa.meta.MetaDataModes;
 import org.apache.openjpa.meta.MetaDataRepository;
+import org.apache.openjpa.util.ClassResolver;
 import org.apache.openjpa.util.OpenJPAException;
+import org.apache.openjpa.util.UserException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
@@ -76,6 +84,11 @@ import org.xml.sax.helpers.LocatorImpl;
  * controllare; {@link PersistenceMetaDataDefaults} e' reale, perche' trova il campo o il getter corrispondente a un
  * nome e un mock deciderebbe l'esito al suo posto. Gli stub sono comuni a tutti i test: per questo la strictness
  * e' LENIENT.</p>
+ *
+ * <p>La configurazione non inventa comportamenti: risponde solo alle chiamate stubbate e per le altre restituisce
+ * null oppure un segnaposto che, appena usato, ferma il test indicando la chiamata mancante. LENIENT non rende i
+ * mock piu' generici: evita solo di pretendere che il metodo usi ogni stub, cosa che in black-box non si sa.
+ * {@code ambienteImpostato} controlla l'ambiente prima di ogni test.</p>
  */
 @MockitoSettings(strictness = Strictness.LENIENT)
 class XMLPersistenceMetaDataParserParseFieldTest {
@@ -89,6 +102,9 @@ class XMLPersistenceMetaDataParserParseFieldTest {
 
     private MetaDataRepository repos;
     private XMLPersistenceMetaDataParser parser;
+
+    /** Collaboratore reale osservato con uno spy: T10b ne ridefinisce un solo metodo. */
+    private PersistenceMetaDataDefaults metaDefaults;
 
     static class Persona {
         protected String ereditato;
@@ -124,17 +140,35 @@ class XMLPersistenceMetaDataParserParseFieldTest {
         }
     }
 
+    /**
+     * Risposta della configurazione alle chiamate non stubbate: null per stringhe e array, e per gli altri oggetti un
+     * segnaposto di Mockito che, appena usato, ferma il test indicando la chiamata mancante. Sostituisce
+     * RETURNS_DEEP_STUBS, che inventava un comportamento per qualsiasi catena di chiamate.
+     */
+    private static final Answer<Object> NON_PREVISTA = i -> {
+        Class<?> tipo = i.getMethod().getReturnType();
+        return tipo == String.class || tipo.isArray() ? null : RETURNS_SMART_NULLS.answer(i);
+    };
+
     @BeforeEach
     void setUp() {
         ClassLoader loader = getClass().getClassLoader();
 
-        OpenJPAConfiguration conf = mock(OpenJPAConfiguration.class, RETURNS_DEEP_STUBS);
-        when(conf.getClassResolverInstance().getClassLoader(any(), any())).thenReturn(loader);
+        ClassResolver resolver = mock(ClassResolver.class);
+        when(resolver.getClassLoader(any(), any())).thenReturn(loader);
+        OpenJPAConfiguration conf = mock(OpenJPAConfiguration.class, NON_PREVISTA);
+        when(conf.getClassResolverInstance()).thenReturn(resolver);
+        when(conf.getLog(anyString())).thenReturn(mock(Log.class));
+        // opzioni di compatibilita': contenitore di dati, quindi reale, con i valori predefiniti di OpenJPA
+        when(conf.getCompatibilityInstance()).thenReturn(new Compatibility());
+        // ClassMetaData, alla creazione, si registra come listener di questo valore della configurazione
+        when(conf.getValue("DataCacheTimeout")).thenReturn(new IntValue("DataCacheTimeout"));
 
         // la factory fornisce il parser delle annotazioni, che qui non trova nulla
         AnnotationPersistenceMetaDataParser annotazioni = mock(AnnotationPersistenceMetaDataParser.class);
         PersistenceMetaDataFactory factory = mock(PersistenceMetaDataFactory.class);
-        when(factory.getDefaults()).thenReturn(new PersistenceMetaDataDefaults());
+        metaDefaults = spy(new PersistenceMetaDataDefaults());
+        when(factory.getDefaults()).thenReturn(metaDefaults);
         when(factory.getAnnotationParser()).thenReturn(annotazioni);
 
         // i metodi new* del repository creano soltanto oggetti (campi, array): si usano quelli veri
@@ -162,6 +196,18 @@ class XMLPersistenceMetaDataParserParseFieldTest {
         locator.setLineNumber(1);
         locator.setColumnNumber(1);
         parser.setDocumentLocator(locator);
+        ambienteImpostato(loader, annotazioni);
+    }
+
+    /** Controlla che l'ambiente sia quello voluto, cosi' un errore del setup non viene scambiato per un difetto. */
+    private void ambienteImpostato(ClassLoader loader, AnnotationPersistenceMetaDataParser annotazioni) {
+        assertAll("ambiente",
+                () -> assertTrue(metadati.isEmpty(), "repository inizialmente vuoto"),
+                () -> assertSame(loader, repos.getConfiguration().getClassResolverInstance()
+                        .getClassLoader(getClass(), null), "class loader della configurazione"),
+                () -> assertSame(annotazioni, ((PersistenceMetaDataFactory) repos.getMetaDataFactory())
+                        .getAnnotationParser(), "parser delle annotazioni fornito dalla factory"),
+                () -> assertSame(metaDefaults, repos.getMetaDataFactory().getDefaults(), "default forniti dalla factory"));
     }
 
     private void stubMetadati() {
@@ -310,6 +356,26 @@ class XMLPersistenceMetaDataParserParseFieldTest {
         apri(ENTITY, FIELD.equals(accesso) ? PROPERTY : FIELD);
 
         assertRifiutato(attributi("name", nome, "access", accesso));
+    }
+
+    /**
+     * Come T10, ma la ricerca del membro segue la javadoc di getMemberByProperty: con l'accesso indicato il membro
+     * non esiste. La javadoc non dice come si segnala "non trovato": lo spy usa lo stesso segnale del collaboratore
+     * reale quando il membro manca del tutto, cioe' una UserException. Se il test passa, la difformita' di T10 sta
+     * in PersistenceMetaDataDefaults; se fallisce perche' il campo viene accettato, il difetto e' di parseField. La
+     * verify controlla l'ambiente: se lo spy non viene interrogato, il test non isola parseField.
+     */
+    @ParameterizedTest(name = "{0} con access={1}")
+    @CsvSource({ "soloCampo, PROPERTY", "attivo, FIELD" })
+    @DisplayName("T10b come T10, con la ricerca del membro simulata secondo la javadoc: rifiutato")
+    void t10b_accessoImpossibileConStub(String nome, String accesso) throws Exception {
+        apri(ENTITY, FIELD.equals(accesso) ? PROPERTY : FIELD);
+        doThrow(new UserException("nessun membro " + nome + " con access=" + accesso))
+                .when(metaDefaults).getMemberByProperty(any(), eq(nome), anyInt(), anyBoolean());
+
+        assertAll(
+                () -> assertRifiutato(attributi("name", nome, "access", accesso)),
+                () -> verify(metaDefaults, atLeastOnce()).getMemberByProperty(any(), eq(nome), anyInt(), anyBoolean()));
     }
 
     // ---------------------------------------------------------------- stato dei metadati
@@ -475,4 +541,3 @@ class XMLPersistenceMetaDataParserParseFieldTest {
                 () -> "eccezione che non segnala un input non valido: " + e);
     }
 }
- 

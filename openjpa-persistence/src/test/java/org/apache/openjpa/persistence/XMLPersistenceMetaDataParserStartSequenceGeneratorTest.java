@@ -22,13 +22,13 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.RETURNS_SMART_NULLS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -38,6 +38,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.apache.openjpa.conf.Compatibility;
 import org.apache.openjpa.conf.OpenJPAConfiguration;
 import org.apache.openjpa.kernel.Seq;
 import org.apache.openjpa.lib.conf.Configurations;
@@ -56,10 +57,12 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.exceptions.base.MockitoException;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.mockito.stubbing.Answer;
 import org.xml.sax.helpers.AttributesImpl;
 import org.xml.sax.helpers.LocatorImpl;
 
@@ -74,6 +77,11 @@ import org.xml.sax.helpers.LocatorImpl;
  * <p>Configurazione, repository, entita' e campo sono mock. {@link SequenceMetaData} e' reale, perche' contiene
  * solo dati. Gli stub sono comuni a tutti i test e nessun test li usa tutti: per questo la strictness e'
  * LENIENT.</p>
+ *
+ * <p>La configurazione non inventa comportamenti: risponde solo alle chiamate stubbate e per le altre restituisce
+ * null oppure un segnaposto che, appena usato, ferma il test indicando la chiamata mancante. LENIENT non rende i
+ * mock piu' generici: evita solo di pretendere che il metodo usi ogni stub, cosa che in black-box non si sa.
+ * {@code ambienteImpostato} controlla l'ambiente prima di ogni test.</p>
  */
 @MockitoSettings(strictness = Strictness.LENIENT)
 class XMLPersistenceMetaDataParserStartSequenceGeneratorTest {
@@ -97,9 +105,22 @@ class XMLPersistenceMetaDataParserStartSequenceGeneratorTest {
     private static class Author {
     }
 
+    /**
+     * Risposta della configurazione alle chiamate non stubbate: null per stringhe e array, e per gli altri oggetti un
+     * segnaposto di Mockito che, appena usato, ferma il test indicando la chiamata mancante. Sostituisce
+     * RETURNS_DEEP_STUBS, che inventava un comportamento per qualsiasi catena di chiamate.
+     */
+    private static final Answer<Object> NON_PREVISTA = i -> {
+        Class<?> tipo = i.getMethod().getReturnType();
+        return tipo == String.class || tipo.isArray() ? null : RETURNS_SMART_NULLS.answer(i);
+    };
+
     @BeforeEach
     void setUp() {
-        conf = mock(OpenJPAConfiguration.class, RETURNS_DEEP_STUBS);
+        conf = mock(OpenJPAConfiguration.class, NON_PREVISTA);
+        when(conf.getLog(anyString())).thenReturn(mock(Log.class));
+        // opzioni di compatibilita': contenitore di dati, quindi reale, con i valori predefiniti di OpenJPA
+        when(conf.getCompatibilityInstance()).thenReturn(new Compatibility());
         repos = mock(MetaDataRepository.class, RETURNS_SMART_NULLS);
 
         when(repos.getConfiguration()).thenReturn(conf);
@@ -140,6 +161,16 @@ class XMLPersistenceMetaDataParserStartSequenceGeneratorTest {
         locator.setLineNumber(1);
         locator.setColumnNumber(1);
         parser.setDocumentLocator(locator);
+        ambienteImpostato();
+    }
+
+    /** Controlla che l'ambiente sia quello voluto, cosi' un errore del setup non viene scambiato per un difetto. */
+    private void ambienteImpostato() {
+        assertAll("ambiente",
+                () -> assertTrue(repository.isEmpty(), "repository inizialmente vuoto"),
+                () -> assertSame(conf, repos.getConfiguration(), "configurazione del repository"),
+                () -> assertNull(repos.getMetaDataFactory().getDefaults().getDefaultSchema(),
+                        "nessuno schema di default nella persistence unit"));
     }
 
     // ---------------------------------------------------------------- attributi validi
@@ -470,6 +501,26 @@ class XMLPersistenceMetaDataParserStartSequenceGeneratorTest {
     @DisplayName("T27 allocation-size fuori range: rifiutato")
     void t27_allocationSizeFuoriRange(String valore) {
         assertRifiutato(nominaleCon("allocation-size", valore));
+    }
+
+    // ---------------------------------------------------------------- default della persistence unit
+
+    /**
+     * Specifica 3.2, 12.2.1.1: lo schema di persistence-unit-defaults vale anche per i sequence generator, salvo uno
+     * schema indicato nel sequence-generator. In OpenJPA e' lo schema di default di MetaDataDefaults.
+     */
+    @ParameterizedTest(name = "schema=\"{0}\"")
+    @NullSource
+    @ValueSource(strings = { "ALTRO" })
+    @DisplayName("T28 schema di default della persistence unit: vale se il generatore non ne indica uno")
+    void t28_schemaDiDefault(String schema) {
+        MetaDataDefaults defaults = repos.getMetaDataFactory().getDefaults();
+        when(defaults.getDefaultSchema()).thenReturn("SCH_UNITA");
+        AttributesImpl attrs = schema == null ? nominaleSenza("schema") : nominaleCon("schema", schema);
+
+        assertTrue(parser.startSequenceGenerator(attrs));
+
+        assertEquals(schema == null ? "SCH_UNITA" : schema, registrato(NOME).getSchema());
     }
 
     // ---------------------------------------------------------------- nomi degli attributi

@@ -22,10 +22,11 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_SMART_NULLS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -56,6 +57,7 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.mockito.stubbing.Answer;
 
 /**
  * Test black-box di {@link VersionMappingInfo#syncWith(Version)}.
@@ -68,6 +70,11 @@ import org.mockito.quality.Strictness;
  * <p>Classe, repository, configurazione, default di mapping e strategia sono mock. Tabelle, schemi, colonne, indici,
  * {@link Version} e {@link DBDictionary} sono reali. Gli stub sono comuni a tutti i test: per questo la strictness
  * e' LENIENT.</p>
+ *
+ * <p>La configurazione non inventa comportamenti: risponde solo alle chiamate stubbate e per le altre restituisce
+ * null oppure un segnaposto che, appena usato, ferma il test indicando la chiamata mancante. LENIENT non rende i
+ * mock piu' generici: evita solo di pretendere che il metodo usi ogni stub, cosa che in black-box non si sa.
+ * {@code ambienteImpostato} controlla l'ambiente prima di ogni test.</p>
  */
 @MockitoSettings(strictness = Strictness.LENIENT)
 class VersionMappingInfoSyncWithTest {
@@ -86,6 +93,16 @@ class VersionMappingInfoSyncWithTest {
     private static class Author {
     }
 
+    /**
+     * Risposta della configurazione alle chiamate non stubbate: null per stringhe e array, e per gli altri oggetti un
+     * segnaposto di Mockito che, appena usato, ferma il test indicando la chiamata mancante. Sostituisce
+     * RETURNS_DEEP_STUBS, che inventava un comportamento per qualsiasi catena di chiamate.
+     */
+    private static final Answer<Object> NON_PREVISTA = i -> {
+        Class<?> tipo = i.getMethod().getReturnType();
+        return tipo == String.class || tipo.isArray() ? null : RETURNS_SMART_NULLS.answer(i);
+    };
+
     @BeforeEach
     void setUp() {
         SchemaGroup gruppo = new SchemaGroup();
@@ -97,8 +114,11 @@ class VersionMappingInfoSyncWithTest {
         defaults = mock(MappingDefaults.class);
         when(defaults.getStrategy(any(Version.class), anyBoolean())).thenReturn(null);
 
+        JDBCConfiguration conf = mock(JDBCConfiguration.class, NON_PREVISTA);
+        when(conf.getLog(anyString())).thenReturn(mock(Log.class));
+
         MappingRepository repos = mock(MappingRepository.class, RETURNS_SMART_NULLS);
-        when(repos.getConfiguration()).thenReturn(mock(JDBCConfiguration.class, RETURNS_DEEP_STUBS));
+        when(repos.getConfiguration()).thenReturn(conf);
         when(repos.getDBDictionary()).thenReturn(new DBDictionary());
         when(repos.getMappingDefaults()).thenReturn(defaults);
         when(repos.getSchemaGroup()).thenReturn(gruppo);
@@ -122,6 +142,17 @@ class VersionMappingInfoSyncWithTest {
 
         version = new Version(classe);
         when(classe.getVersion()).thenReturn(version);
+        ambienteImpostato();
+    }
+
+    /** Controlla che l'ambiente sia quello voluto, cosi' un errore del setup non viene scambiato per un difetto. */
+    private void ambienteImpostato() {
+        assertAll("ambiente",
+                () -> assertSame(version, version.getClassMapping().getVersion(), "versione coerente con la sua classe"),
+                () -> assertSame(info, version.getMappingInfo(), "informazioni sotto test associate alla versione"),
+                () -> assertSame(primaria, version.getClassMapping().getTable(), "tabella primaria della classe"),
+                () -> assertNull(version.getStrategy(), "versione ancora senza strategia"),
+                () -> assertEquals(0, version.getColumns().length, "versione ancora senza colonne"));
     }
 
     // ---------------------------------------------------------------- colonne
@@ -327,6 +358,37 @@ class VersionMappingInfoSyncWithTest {
         assertInformazioniNominali();
     }
 
+    // ---------------------------------------------------------------- default come istanza di strategia
+
+    /** MappingDefaults.getStrategy, javadoc: il default puo' essere un alias oppure un'istanza di strategia. */
+    @Test
+    @DisplayName("T16 default come istanza, diversa dalla strategia della versione: alias registrato")
+    void t16_defaultIstanzaDiversa() {
+        VersionStrategy predefinita = strategia("timestamp");
+        when(defaults.getStrategy(any(Version.class), anyBoolean())).thenReturn(predefinita);
+        version.setColumns(new Column[] { colonna(primaria, VERSN) });
+        version.setStrategy(strategia(STRATEGIA), null);
+
+        info.syncWith(version);
+
+        assertEquals(STRATEGIA, info.getStrategy());
+    }
+
+    /** Come T11, con il default restituito come istanza: registrarla o ometterla porta allo stesso mapping. */
+    @Test
+    @DisplayName("T17 default come istanza, uguale alla strategia della versione: registrata oppure omessa")
+    void t17_defaultIstanzaUguale() {
+        VersionStrategy predefinita = strategia(STRATEGIA);
+        when(defaults.getStrategy(any(Version.class), anyBoolean())).thenReturn(predefinita);
+        version.setColumns(new Column[] { colonna(primaria, VERSN) });
+        version.setStrategy(strategia(STRATEGIA), null);
+
+        info.syncWith(version);
+
+        assertTrue(info.getStrategy() == null || STRATEGIA.equals(info.getStrategy()),
+                () -> "strategia registrata: " + info.getStrategy());
+    }
+
     // ---------------------------------------------------------------- costruzione dello stato
 
     /** Colonna int con il tipo SQL di default. */
@@ -404,4 +466,3 @@ class VersionMappingInfoSyncWithTest {
         return nome.substring(nome.lastIndexOf('.') + 1);
     }
 }
- 
