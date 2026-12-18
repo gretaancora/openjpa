@@ -30,8 +30,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_SMART_NULLS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.LinkedHashMap;
@@ -300,7 +303,9 @@ class XMLPersistenceMetaDataParserStartSequenceGeneratorTest {
     /**
      * Manuale (jpa_overview_mapping, "Sequence Generator"): sequenceName="system" usa la sequenza di sistema.
      * Coinvolge anche il codice reale di SequenceMetaData, quindi un fallimento riguarda l'interazione tra le
-     * due classi e non prova un difetto del solo parser.
+     * due classi e non prova un difetto del solo parser. Per questo e' il primo passo di integrazione: T09b e' il
+     * test di unita' con SequenceMetaData stub, qui lo stub e' sostituito dalla classe reale e la configurazione resta
+     * uno stub; i livelli della classe di integrazione sostituiscono poi gli altri.
      */
     @Test
     @Disabled("Discrepanza col manuale: con sequence-name=system non si ottiene la sequenza di sistema")
@@ -312,6 +317,35 @@ class XMLPersistenceMetaDataParserStartSequenceGeneratorTest {
         assertTrue(parser.startSequenceGenerator(attributi("name", NOME, "sequence-name", "system")));
 
         assertSame(sequenzaDiSistema, registrato(NOME).getInstance(getClass().getClassLoader()));
+    }
+
+    /**
+     * Come T09, con uno stub al posto di SequenceMetaData, il cui getInstance ha una logica propria. Per la sua
+     * javadoc setSequence riceve il nome di una sequenza nativa (del database) e setSequencePlugin descrive la
+     * sequenza da creare; la sequenza di sistema la indica solo il nome del generatore (NAME_SYSTEM). Per il
+     * manuale sequence-name="system" non e' una sequenza del database ma quella di sistema: quindi il parser non
+     * deve passare "system" ne' come sequenza nativa ne' come plugin.
+     */
+    @Test
+    @Disabled("Discrepanza col manuale, nel parser: passa \"system\" a setSequence, cioe' come nome di una "
+            + "sequenza del database")
+    @DisplayName("T09b come T09, con SequenceMetaData stub: system non viene passato come sequenza da creare")
+    void t09b_sequenceNameSystemConStub() {
+        SequenceMetaData stub = mock(SequenceMetaData.class, NON_PREVISTA);
+        when(stub.getName()).thenReturn(NOME);
+        when(stub.getRepository()).thenReturn(repos);
+        doAnswer(i -> {
+            repository.put(NOME, stub);
+            return stub;
+        }).when(repos).addSequenceMetaData(NOME);
+
+        assertTrue(parser.startSequenceGenerator(attributi("name", NOME, "sequence-name", "system")));
+
+        // ambiente: senza questo controllo i never() passerebbero anche se il parser non avesse usato lo stub
+        verify(repos).addSequenceMetaData(NOME);
+        assertAll(
+                () -> verify(stub, never()).setSequence(SequenceMetaData.NAME_SYSTEM),
+                () -> verify(stub, never()).setSequencePlugin(SequenceMetaData.NAME_SYSTEM));
     }
 
     // ---------------------------------------------------------------- generatori gia' presenti
