@@ -1,0 +1,685 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+package org.apache.openjpa.persistence;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.nullable;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.withSettings;
+
+import java.lang.reflect.Array;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.Entity;
+import jakarta.persistence.MappedSuperclass;
+import jakarta.persistence.Transient;
+
+import org.apache.openjpa.conf.Compatibility;
+import org.apache.openjpa.conf.OpenJPAConfiguration;
+import org.apache.openjpa.enhance.Reflection;
+import org.apache.openjpa.lib.conf.IntValue;
+import org.apache.openjpa.lib.log.Log;
+import org.apache.openjpa.lib.meta.SourceTracker;
+import org.apache.openjpa.meta.AccessCode;
+import org.apache.openjpa.meta.ClassMetaData;
+import org.apache.openjpa.meta.FieldMetaData;
+import org.apache.openjpa.meta.MetaDataDefaults;
+import org.apache.openjpa.meta.MetaDataModes;
+import org.apache.openjpa.meta.MetaDataRepository;
+import org.apache.openjpa.meta.ValueMetaDataImpl;
+import org.apache.openjpa.persistence.parsefield.BaseProdotto;
+import org.apache.openjpa.persistence.parsefield.Dimensioni;
+import org.apache.openjpa.persistence.parsefield.Prodotto;
+import org.apache.openjpa.util.MetaDataException;
+import org.apache.openjpa.util.UserException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import org.mockito.stubbing.Answer;
+import org.xml.sax.Attributes;
+import org.xml.sax.helpers.AttributesImpl;
+
+/**
+ * Test di unita' black box di XMLPersistenceMetaDataParser.parseField, metodo privato invocato con
+ * la reflection. Riceve gli attributi comuni agli elementi degli attributi (id, basic, version...):
+ * name e access.
+ *
+ * <p>Ogni test e' una tupla (input, output atteso). L'output atteso viene solo da queste fonti,
+ * mai dal codice o dai commenti della classe sotto test o dei collaboratori:
+ * <ul>
+ * <li>[S6] Jakarta Persistence 3.2, par. 2.3.1-2.3.2: membri persistenti di default per accesso
+ *     FIELD e PROPERTY; l'accesso si puo' cambiare per un singolo attributo;</li>
+ * <li>[S1] Jakarta Persistence 3.2, cap. 12 e par. 12.2.3.26 (e gli analoghi di mapped-superclass ed
+ *     embeddable): l'XML sovrascrive le annotazioni e l'elemento dell'attributo sostituisce la
+ *     mappatura del campo o della proprieta' indicata;</li>
+ * <li>[X] orm_3_2.xsd: name obbligatorio, access in {PROPERTY, FIELD};</li>
+ * <li>[J7] Javadoc di CFMetaDataParser (classe corrente stabilita da startClass);
+ *     [J8] Javadoc di ClassMetaData.getDeclaredField e di FieldMetaData.getManagement e
+ *     getAccessType.</li>
+ * </ul>
+ *
+ * <p>Configurazione comune: parser in MODE_ALL, mapping override false, classe corrente = l'entita'
+ * Prodotto senza annotazioni di mapping, letta con startClass (accesso FIELD di default), attributi
+ * in un AttributesImpl reale. Il parser delle annotazioni e' presente, come in un ambiente JPA reale.
+ *
+ * <p>L'output si osserva sui campi dichiarati nei metadati della classe (getDeclaredField): presenza,
+ * gestione (persistente) e accesso. Il FieldMetaData restituito dal metodo non e' documentato e non
+ * viene verificato.
+ *
+ * <p>Collaboratori: configurazione, log, repository, factory e default dei metadati e parser delle
+ * annotazioni sono mock "stretti" con stub coerenti con il codice dei collaboratori; una chiamata
+ * senza stub lancia {@link ChiamataNonPrevista}. ClassMetaData, FieldMetaData e Compatibility sono
+ * reali.
+ */
+class XMLPersistenceMetaDataParserParseFieldTest {
+
+    private OpenJPAConfiguration conf;
+    private PersistenceMetaDataFactory factory;
+    private MetaDataRepository repository;
+    private AnnotationPersistenceMetaDataParser annotazioni;
+    private XMLPersistenceMetaDataParser parser;
+
+    @BeforeEach
+    void preparaParser() {
+        conf = configurazioneCoerente();
+        factory = factoryCoerente();
+        repository = repositoryCoerente(conf, factory);
+        annotazioni = parserAnnotazioniCoerente();
+        doReturn(annotazioni).when(factory).getAnnotationParser();
+        parser = new XMLPersistenceMetaDataParser(conf);
+        parser.setRepository(repository);
+        parser.setClassLoader(getClass().getClassLoader());
+        parser.setMode(MetaDataModes.MODE_ALL);
+        parser.setMappingOverride(false);
+        parser.setAnnotationParser(annotazioni);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Test di logica di business
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * B1. Input: name = descrizione (solo campo). Output: campo descrizione nei metadati di Prodotto,
+     * persistente, accesso FIELD come la classe. Fonti: X, S1 par. 12.2.3.26, S6, J8.
+     */
+    @Test
+    @DisplayName("B1 - campo senza access: prende l'accesso della classe")
+    void b1CampoSenzaAccess() throws Throwable {
+        ClassMetaData prodotto = classeCorrente("entity", Prodotto.class, null);
+
+        parseField(attributi("name", "descrizione"));
+
+        verificaCampo(prodotto, "descrizione", AccessCode.FIELD);
+    }
+
+    /**
+     * B2. Input: name = codice, access = FIELD. Output: campo codice persistente, accesso FIELD.
+     * Fonti: X, S6 par. 2.3.2, J8.
+     */
+    @Test
+    @DisplayName("B2 - access=FIELD su un campo")
+    void b2AccessField() throws Throwable {
+        ClassMetaData prodotto = classeCorrente("entity", Prodotto.class, null);
+
+        parseField(attributi("name", "codice", "access", "FIELD"));
+
+        verificaCampo(prodotto, "codice", AccessCode.FIELD);
+    }
+
+    /**
+     * B4. Stato: Prodotto letta con access = PROPERTY. Input: name = prezzo (solo proprieta').
+     * Output: campo prezzo persistente, accesso PROPERTY. Fonti: S6 par. 2.3.2, J8.
+     */
+    @Test
+    @DisplayName("B4 - proprieta' in una classe con accesso PROPERTY")
+    void b4ProprietaInClasseProperty() throws Throwable {
+        ClassMetaData prodotto = classeCorrente("entity", Prodotto.class, "PROPERTY");
+
+        parseField(attributi("name", "prezzo"));
+
+        verificaCampo(prodotto, "prezzo", AccessCode.PROPERTY);
+    }
+
+    /**
+     * B5. Stato: come B4. Input: name = descrizione (solo campo), access = FIELD. Output: campo
+     * descrizione persistente, accesso FIELD. Fonti: S6 par. 2.3.2, J8.
+     */
+    @Test
+    @DisplayName("B5 - access=FIELD in una classe con accesso PROPERTY")
+    void b5AccessFieldSuClasseProperty() throws Throwable {
+        ClassMetaData prodotto = classeCorrente("entity", Prodotto.class, "PROPERTY");
+
+        parseField(attributi("name", "descrizione", "access", "FIELD"));
+
+        verificaCampo(prodotto, "descrizione", AccessCode.FIELD);
+    }
+
+    /**
+     * B6. Input: name = nota, campo annotato @Transient. Output: campo nota persistente, perche'
+     * senza metadata-complete l'XML sovrascrive le annotazioni e l'elemento dell'attributo
+     * sostituisce la mappatura del campo indicato. Fonti: S1 cap. 12 e par. 12.2.3.26, J8.
+     */
+    @Test
+    @DisplayName("B6 - l'XML rende persistente un campo @Transient")
+    void b6CampoTransientMappatoInXml() throws Throwable {
+        ClassMetaData prodotto = classeCorrente("entity", Prodotto.class, null);
+
+        parseField(attributi("name", "nota"));
+
+        verificaCampo(prodotto, "nota", AccessCode.FIELD);
+    }
+
+    /**
+     * B7. Stato: come B4, poi una prima chiamata con name = descrizione, access = FIELD (l'input di
+     * B5), seguita dalla chiusura del suo elemento (si torna alla classe come elemento corrente,
+     * come dopo &lt;basic name="descrizione" access="FIELD"/&gt;). Input: name = codice, senza
+     * access. Output: descrizione resta con accesso FIELD e codice prende l'accesso PROPERTY della
+     * classe: l'accesso esplicito del primo attributo non passa al secondo, e il secondo non altera
+     * il primo. Fonti: S6 par. 2.3.2, S1 par. 12.2.3.26, J8.
+     */
+    @Test
+    @DisplayName("B7 - l'accesso esplicito di un attributo non passa al successivo")
+    void b7SecondoCampoStessaClasse() throws Throwable {
+        ClassMetaData prodotto = classeCorrente("entity", Prodotto.class, "PROPERTY");
+        parseField(attributi("name", "descrizione", "access", "FIELD"));
+        chiudiElementoAttributo(prodotto);
+
+        parseField(attributi("name", "codice"));
+
+        assertAll(
+            () -> verificaCampo(prodotto, "descrizione", AccessCode.FIELD),
+            () -> verificaCampo(prodotto, "codice", AccessCode.PROPERTY));
+    }
+
+    /**
+     * B8. Stato: classe corrente = mapped superclass BaseProdotto. Input: name = revisione. Output:
+     * campo revisione persistente nei metadati di BaseProdotto. Fonti: S1 par. 12.2.4, J8.
+     */
+    @Test
+    @DisplayName("B8 - campo di una mapped superclass")
+    void b8CampoMappedSuperclass() throws Throwable {
+        ClassMetaData base = classeCorrente("mapped-superclass", BaseProdotto.class, null);
+
+        parseField(attributi("name", "revisione"));
+
+        verificaCampo(base, "revisione", AccessCode.FIELD);
+    }
+
+    /**
+     * B9. Stato: classe corrente = embeddable Dimensioni. Input: name = larghezza. Output: campo
+     * larghezza persistente nei metadati di Dimensioni. Fonti: S1 par. 12.2.5, J8.
+     */
+    @Test
+    @DisplayName("B9 - campo di un'embeddable")
+    void b9CampoEmbeddable() throws Throwable {
+        ClassMetaData dimensioni = classeCorrente("embeddable", Dimensioni.class, null);
+
+        parseField(attributi("name", "larghezza"));
+
+        verificaCampo(dimensioni, "larghezza", AccessCode.FIELD);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Test di robustezza: oracolo debole, un'eccezione qualsiasi e i campi invariati
+    // ---------------------------------------------------------------------------------------
+
+    /** R1. name assente, ma obbligatorio. Fonte: X. */
+    @Test
+    @DisplayName("R1 - name assente")
+    void r1NameAssente() throws Exception {
+        classeCorrente("entity", Prodotto.class, null);
+
+        verificaRifiuto(() -> parseField(attributi("access", "FIELD")));
+    }
+
+    /** R2. name non e' un membro della classe. Fonte: S1 par. 12.2.3.26. */
+    @Test
+    @DisplayName("R2 - membro inesistente")
+    void r2MembroInesistente() throws Exception {
+        classeCorrente("entity", Prodotto.class, null);
+
+        verificaRifiuto(() -> parseField(attributi("name", "inesistente")));
+    }
+
+    /** R3. access = PROPERTY su un nome che e' solo un campo: non c'e' un getter. Fonte: S6. */
+    @Test
+    @DisplayName("R3 - PROPERTY su un nome che e' solo un campo")
+    void r3PropertySuSoloCampo() throws Exception {
+        classeCorrente("entity", Prodotto.class, null);
+
+        verificaRifiuto(() -> parseField(attributi("name", "descrizione", "access", "PROPERTY")));
+    }
+
+    /** R4. access = FIELD su un nome che e' solo una proprieta': non c'e' un campo. Fonte: S6. */
+    @Test
+    @DisplayName("R4 - FIELD su un nome che e' solo una proprieta'")
+    void r4FieldSuSoloProprieta() throws Exception {
+        classeCorrente("entity", Prodotto.class, null);
+
+        verificaRifiuto(() -> parseField(attributi("name", "prezzo", "access", "FIELD")));
+    }
+
+    /** R5. access fuori dai valori dello schema. Fonte: X. */
+    @Test
+    @DisplayName("R5 - access non valido")
+    void r5AccessNonValido() throws Exception {
+        classeCorrente("entity", Prodotto.class, null);
+
+        verificaRifiuto(() -> parseField(attributi("name", "codice", "access", "METODO")));
+    }
+
+    /** R6. Nessuna classe corrente: l'elemento dell'attributo e' fuori da una classe. Fonti: X, J7. */
+    @Test
+    @DisplayName("R6 - nessuna classe corrente")
+    void r6NessunaClasseCorrente() {
+        verificaRifiuto(() -> parseField(attributi("name", "codice")));
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Invocazione, input e verifiche comuni
+    // ---------------------------------------------------------------------------------------
+
+    /** Invoca il metodo privato; un'eccezione lanciata dal metodo viene restituita cosi' com'e'. */
+    private void parseField(Attributes attrs) throws Throwable {
+        Method metodo = XMLPersistenceMetaDataParser.class.getDeclaredMethod("parseField",
+            Attributes.class);
+        metodo.setAccessible(true);
+        try {
+            metodo.invoke(parser, attrs);
+        } catch (InvocationTargetException e) {
+            throw e.getCause();
+        }
+    }
+
+    /**
+     * Chiusura dell'elemento di un attributo: toglie dalla pila degli elementi (popElement) quelli
+     * aperti sopra la classe, finche' la classe torna a essere l'elemento corrente (currentElement).
+     */
+    private void chiudiElementoAttributo(ClassMetaData classe) {
+        for (int i = 0; i < 10 && parser.currentElement() != classe; i++)
+            parser.popElement();
+        assertEquals(classe, parser.currentElement(), "la classe torna a essere l'elemento corrente");
+    }
+
+    /**
+     * Rende cls la classe corrente leggendo il suo elemento con startClass, come per startCallback
+     * (J7); accesso = valore dell'attributo access della classe, o null se assente.
+     */
+    private ClassMetaData classeCorrente(String elemento, Class<?> cls, String accesso) throws Exception {
+        AttributesImpl attrs = attributi("class", cls.getName());
+        if (accesso != null)
+            attrs.addAttribute("", "access", "access", "CDATA", accesso);
+        parser.startClass(elemento, attrs);
+        ClassMetaData meta = repository.getCachedMetaData(cls);
+        assertNotNull(meta, "metadati di " + cls.getName() + " dopo startClass");
+        return meta;
+    }
+
+    /** Attributi non qualificati come li riporta un parser SAX: uri "", localName = qName, type CDATA. */
+    private static AttributesImpl attributi(String... nomiEValori) {
+        AttributesImpl attrs = new AttributesImpl();
+        for (int i = 0; i < nomiEValori.length; i += 2)
+            attrs.addAttribute("", nomiEValori[i], nomiEValori[i], "CDATA", nomiEValori[i + 1]);
+        return attrs;
+    }
+
+    /** Il campo esiste nei metadati della classe, e' persistente e ha l'accesso indicato. */
+    private static void verificaCampo(ClassMetaData meta, String nome, int accesso) {
+        FieldMetaData campo = meta.getDeclaredField(nome);
+        assertNotNull(campo, "campo " + nome + " nei metadati di " + meta.getDescribedType().getSimpleName());
+        assertAll(
+            () -> assertEquals(FieldMetaData.MANAGE_PERSISTENT, campo.getManagement(),
+                "campo " + nome + " persistente"),
+            () -> assertEquals(AccessCode.isField(accesso), AccessCode.isField(campo.getAccessType()),
+                "campo " + nome + ": accesso FIELD"),
+            () -> assertEquals(AccessCode.isProperty(accesso), AccessCode.isProperty(campo.getAccessType()),
+                "campo " + nome + ": accesso PROPERTY"));
+    }
+
+    /** Oracolo debole dei test di robustezza: un'eccezione qualsiasi e i campi invariati. */
+    private void verificaRifiuto(Executable chiamata) {
+        Map<String, List<String>> prima = fotografia();
+        Throwable lanciata = esegui(chiamata);
+        Map<String, List<String>> dopo = fotografia();
+        assertAll(
+            () -> assertTrue(lanciata instanceof Exception,
+                "atteso: un'eccezione; ottenuto: " + (lanciata == null ? "nessuna eccezione" : lanciata)),
+            () -> assertEquals(prima, dopo, "i campi delle classi devono restare invariati"));
+    }
+
+    /** Campi dichiarati di ogni classe nel repository, con gestione e accesso. */
+    private Map<String, List<String>> fotografia() {
+        Map<String, List<String>> foto = new TreeMap<>();
+        for (ClassMetaData meta : repository.getMetaDatas())
+            foto.put(meta.getDescribedType().getName(), Arrays.stream(meta.getDeclaredFields())
+                .map(f -> f.getName() + ":" + f.getManagement() + ":" + f.getAccessType())
+                .sorted().toList());
+        return foto;
+    }
+
+    /** Esegue la chiamata e restituisce cio' che lancia; un collaboratore senza stub non e' un esito. */
+    private static Throwable esegui(Executable chiamata) {
+        try {
+            chiamata.execute();
+            return null;
+        } catch (ChiamataNonPrevista e) {
+            throw e;
+        } catch (Throwable t) {
+            return t;
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Collaboratori
+    // ---------------------------------------------------------------------------------------
+
+    /** Configurazione: mock stretto, con stub coerenti con OpenJPAConfigurationImpl. */
+    private static OpenJPAConfiguration configurazioneCoerente() {
+        OpenJPAConfiguration conf = mock(OpenJPAConfiguration.class,
+            withSettings().defaultAnswer(stretto("OpenJPAConfiguration")));
+        Log log = logDisattivato(OpenJPAConfiguration.LOG_METADATA);
+        doReturn(log).when(conf).getLog(OpenJPAConfiguration.LOG_METADATA);
+        // Compatibility contiene solo opzioni: e' reale, con le due opzioni che
+        // PersistenceProductDerivation attiva per JPA 2.0 e successive.
+        Compatibility compatibilita = new Compatibility();
+        compatibilita.setAbstractMappingUniDirectional(true);
+        compatibilita.setNonDefaultMappingAllowed(true);
+        doReturn(compatibilita).when(conf).getCompatibilityInstance();
+        // ClassMetaData si registra su questo valore alla creazione: e' un valore reale con il
+        // default di OpenJPAConfigurationImpl.
+        IntValue timeoutCache = new IntValue("DataCacheTimeout");
+        timeoutCache.setDefault("-1");
+        timeoutCache.set(-1);
+        timeoutCache.setDynamic(true);
+        doReturn(timeoutCache).when(conf).getValue("DataCacheTimeout");
+        return conf;
+    }
+
+    /** Canale di log con tutti i livelli disattivati, come quello di NoneLogFactory. */
+    private static Log logDisattivato(String canale) {
+        Log log = mock(Log.class, withSettings().defaultAnswer(stretto("Log(" + canale + ")")));
+        doReturn(false).when(log).isTraceEnabled();
+        doReturn(false).when(log).isInfoEnabled();
+        doReturn(false).when(log).isWarnEnabled();
+        doReturn(false).when(log).isErrorEnabled();
+        doReturn(false).when(log).isFatalEnabled();
+        doNothing().when(log).trace(nullable(Object.class));
+        doNothing().when(log).trace(nullable(Object.class), nullable(Throwable.class));
+        doNothing().when(log).info(nullable(Object.class));
+        doNothing().when(log).info(nullable(Object.class), nullable(Throwable.class));
+        doNothing().when(log).warn(nullable(Object.class));
+        doNothing().when(log).warn(nullable(Object.class), nullable(Throwable.class));
+        doNothing().when(log).error(nullable(Object.class));
+        doNothing().when(log).error(nullable(Object.class), nullable(Throwable.class));
+        doNothing().when(log).fatal(nullable(Object.class));
+        doNothing().when(log).fatal(nullable(Object.class), nullable(Throwable.class));
+        return log;
+    }
+
+    /**
+     * Repository con i metodi per i metadati delle classi coerenti con MetaDataRepository:
+     * aggiunta (con il popolamento dei default), ricerca, elenco e rimozione condividono la stessa
+     * mappa. Il livello di validazione e' quello di default di un repository reale.
+     */
+    private static MetaDataRepository repositoryCoerente(OpenJPAConfiguration conf,
+        PersistenceMetaDataFactory factory) {
+        MetaDataRepository repo = mock(MetaDataRepository.class,
+            withSettings().defaultAnswer(strettoConArray("MetaDataRepository")));
+        Map<Class<?>, ClassMetaData> metadati = new LinkedHashMap<>();
+
+        doReturn(conf).when(repo).getConfiguration();
+        // come MetaDataRepository: il log del repository e' il canale openjpa.MetaData della configurazione
+        doReturn(conf.getLog(OpenJPAConfiguration.LOG_METADATA)).when(repo).getLog();
+        doReturn(MetaDataRepository.VALIDATE_META | MetaDataRepository.VALIDATE_UNENHANCED)
+            .when(repo).getValidate();
+        doReturn(factory).when(repo).getMetaDataFactory();
+
+        Answer<ClassMetaData> aggiungi = inv -> {
+            Class<?> cls = inv.getArgument(0);
+            if (cls == null || cls.isPrimitive())
+                return null;
+            int accesso = inv.getArguments().length > 1 ? inv.<Integer>getArgument(1) : AccessCode.UNKNOWN;
+            boolean ignoraTransient = inv.getArguments().length > 2 && inv.<Boolean>getArgument(2);
+            ClassMetaData meta = new ClassMetaData(cls, repo) {
+                private static final long serialVersionUID = 1L;
+            };
+            factory.getDefaults().populate(meta, accesso, ignoraTransient);
+            metadati.put(cls, meta);
+            return meta;
+        };
+        doAnswer(aggiungi).when(repo).addMetaData(nullable(Class.class));
+        doAnswer(aggiungi).when(repo).addMetaData(nullable(Class.class), anyInt());
+        doAnswer(aggiungi).when(repo).addMetaData(nullable(Class.class), anyInt(), anyBoolean());
+        doAnswer(inv -> metadati.get(inv.<Class<?>>getArgument(0)))
+            .when(repo).getCachedMetaData(nullable(Class.class));
+        doAnswer(inv -> {
+            Class<?> cls = inv.getArgument(0);
+            ClassMetaData meta = (cls == null) ? null : metadati.get(cls);
+            if (meta == null && inv.<Boolean>getArgument(2))
+                throw new MetaDataException("no-meta: " + cls);
+            return meta;
+        }).when(repo).getMetaData(nullable(Class.class), nullable(ClassLoader.class), anyBoolean());
+        doAnswer(inv -> metadati.values().toArray(new ClassMetaData[0])).when(repo).getMetaDatas();
+        doAnswer(inv -> {
+            ClassMetaData meta = inv.getArgument(0);
+            return meta != null && metadati.remove(meta.getDescribedType()) != null;
+        }).when(repo).removeMetaData(nullable(ClassMetaData.class));
+        doAnswer(inv -> metadati.remove(inv.<Class<?>>getArgument(0)) != null)
+            .when(repo).removeMetaData(nullable(Class.class));
+        return repo;
+    }
+
+    /**
+     * Factory dei metadati con default coerenti con PersistenceMetaDataDefaults quando l'unita' di
+     * persistenza non dichiara uno schema di default. populate fissa l'accesso come quel metodo per
+     * classi senza annotazioni di mapping (interfacce PROPERTY, altrimenti il default FIELD), scopre
+     * i membri persistenti come PersistenceMetaDataDefaults e rende i metadati staccabili.
+     */
+    private static PersistenceMetaDataFactory factoryCoerente() {
+        MetaDataDefaults defaults = mock(MetaDataDefaults.class,
+            withSettings().defaultAnswer(stretto("MetaDataDefaults")));
+        doReturn(null).when(defaults).getDefaultSchema();
+        Answer<Void> popola = inv -> {
+            ClassMetaData meta = inv.getArgument(0);
+            int accesso = inv.getArgument(1);
+            if (AccessCode.isUnknown(accesso))
+                accesso = AccessCode.isUnknown(meta.getAccessType())
+                    ? (meta.getDescribedType().isInterface() ? AccessCode.PROPERTY : AccessCode.FIELD)
+                    : meta.getAccessType();
+            meta.setAccessType(accesso);
+            scopriMembriPersistenti(meta, accesso);
+            meta.setDetachable(true);
+            return null;
+        };
+        doAnswer(popola).when(defaults).populate(nullable(ClassMetaData.class), anyInt());
+        doAnswer(popola).when(defaults).populate(nullable(ClassMetaData.class), anyInt(), anyBoolean());
+        // getMemberByProperty come in PersistenceMetaDataDefaults per classi senza @Access sui membri:
+        // con accesso FIELD il campo (o il getter se il campo manca), con PROPERTY il getter (o il campo
+        // se il getter manca); errore se non esiste nessuno dei due.
+        doAnswer(inv -> {
+            ClassMetaData meta = inv.getArgument(0);
+            String proprieta = inv.getArgument(1);
+            int accesso = inv.getArgument(2);
+            Class<?> cls = meta.getDescribedType();
+            Field campo = Reflection.findField(cls, proprieta, false);
+            Method getter = Reflection.findGetter(cls, proprieta, false);
+            int codice = AccessCode.isUnknown(accesso) ? meta.getAccessType() : accesso;
+            if (campo == null && getter == null)
+                throw new UserException("access-no-property: " + cls.getName() + "." + proprieta);
+            if (AccessCode.isField(codice))
+                return campo == null ? getter : campo;
+            if (AccessCode.isProperty(codice))
+                return getter == null ? campo : getter;
+            throw new IllegalStateException("access-none: " + cls.getName() + "." + proprieta);
+        }).when(defaults).getMemberByProperty(nullable(ClassMetaData.class), nullable(String.class),
+            anyInt(), anyBoolean());
+        PersistenceMetaDataFactory factory = mock(PersistenceMetaDataFactory.class,
+            withSettings().defaultAnswer(stretto("PersistenceMetaDataFactory")));
+        doReturn(defaults).when(factory).getDefaults();
+        return factory;
+    }
+
+    /**
+     * Membri persistenti di default, come li individuano AbstractMetaDataDefaults e
+     * PersistenceMetaDataDefaults per classi senza annotazioni di mapping (S6, par. 2.3.2): con accesso
+     * FIELD le variabili d'istanza non static, non transient e senza @Transient; con accesso PROPERTY
+     * le proprieta' con getter e setter, senza @Transient. Ogni membro diventa un campo dichiarato
+     * con il membro come supporto.
+     */
+    private static void scopriMembriPersistenti(ClassMetaData meta, int accesso) {
+        Class<?> cls = meta.getDescribedType();
+        if (cls.isInterface())
+            return;
+        if (AccessCode.isField(accesso)) {
+            for (Field campo : cls.getDeclaredFields()) {
+                int mod = campo.getModifiers();
+                if (campo.isSynthetic() || Modifier.isStatic(mod) || Modifier.isTransient(mod)
+                    || campo.isAnnotationPresent(Transient.class))
+                    continue;
+                meta.addDeclaredField(campo.getName(), Object.class).backingMember(campo);
+            }
+        } else if (AccessCode.isProperty(accesso)) {
+            for (Method getter : cls.getDeclaredMethods()) {
+                String nome = getter.getName();
+                if (Modifier.isStatic(getter.getModifiers()) || getter.getParameterCount() != 0
+                    || !nome.startsWith("get") || nome.length() < 4
+                    || getter.isAnnotationPresent(Transient.class))
+                    continue;
+                try {
+                    cls.getDeclaredMethod("set" + nome.substring(3), getter.getReturnType());
+                } catch (NoSuchMethodException e) {
+                    continue;
+                }
+                String proprieta = Character.toLowerCase(nome.charAt(3)) + nome.substring(4);
+                meta.addDeclaredField(proprieta, Object.class).backingMember(getter);
+            }
+        }
+    }
+
+    /**
+     * Parser delle annotazioni coerente con AnnotationPersistenceMetaDataParser per le annotazioni
+     * di classe usate qui: crea i metadati se mancano (origine annotazioni) e registra mapped
+     * superclass, embeddable, nome dell'entita' e cache.
+     */
+    private AnnotationPersistenceMetaDataParser parserAnnotazioniCoerente() {
+        AnnotationPersistenceMetaDataParser annotazioni = mock(AnnotationPersistenceMetaDataParser.class,
+            withSettings().defaultAnswer(stretto("AnnotationPersistenceMetaDataParser")));
+        doAnswer(inv -> {
+            Class<?> cls = inv.getArgument(0);
+            ClassMetaData meta = repository.getCachedMetaData(cls);
+            if (meta == null) {
+                if (!cls.isAnnotationPresent(Entity.class) && !cls.isAnnotationPresent(Embeddable.class)
+                    && !cls.isAnnotationPresent(MappedSuperclass.class))
+                    return null;
+                meta = repository.addMetaData(cls, AccessCode.UNKNOWN);
+                meta.setSourceMode(MetaDataModes.MODE_NONE);
+                meta.setSource(null, SourceTracker.SRC_ANNOTATIONS, "");
+            }
+            Entity entita = cls.getAnnotation(Entity.class);
+            meta.setAbstract(cls.isAnnotationPresent(MappedSuperclass.class));
+            if (entita == null)
+                meta.setEmbeddedOnly(true);
+            else {
+                meta.setEmbeddedOnly(false);
+                if (!entita.name().isEmpty())
+                    meta.setTypeAlias(entita.name());
+            }
+            Cacheable cache = cls.getAnnotation(Cacheable.class);
+            if (cache != null)
+                meta.setCacheEnabled(cache.value());
+            meta.setSourceMode(MetaDataModes.MODE_META, true);
+            return null;
+        }).when(annotazioni).parse(nullable(Class.class));
+        return annotazioni;
+    }
+
+    /**
+     * Come {@link #stretto}, ma i metodi protetti del repository che creano oggetti (non si possono
+     * stubbare da questo package) si comportano come in MetaDataRepository: newFieldMetaData crea i
+     * metadati del campo, newValueMetaData quelli del suo valore, newFieldMetaDataArray e simili un
+     * array vuoto della lunghezza richiesta.
+     */
+    private static Answer<Object> strettoConArray(String collaboratore) {
+        Answer<Object> stretto = stretto(collaboratore);
+        return inv -> {
+            Method metodo = inv.getMethod();
+            if ("newFieldMetaData".equals(metodo.getName()) && metodo.getParameterCount() == 3)
+                return new FieldMetaData(inv.<String>getArgument(0), inv.<Class<?>>getArgument(1),
+                    inv.<ClassMetaData>getArgument(2)) {
+                    private static final long serialVersionUID = 1L;
+                };
+            if ("newValueMetaData".equals(metodo.getName()) && metodo.getParameterCount() == 1)
+                return new ValueMetaDataImpl(inv.<FieldMetaData>getArgument(0)) {
+                    private static final long serialVersionUID = 1L;
+                };
+            if (metodo.getName().startsWith("new") && metodo.getName().endsWith("Array")
+                && metodo.getReturnType().isArray() && metodo.getParameterCount() == 1)
+                return Array.newInstance(metodo.getReturnType().getComponentType(),
+                    inv.<Integer>getArgument(0));
+            return stretto.answer(inv);
+        };
+    }
+
+    /** Risposta di default dei mock: ogni chiamata senza stub fallisce in modo riconoscibile. */
+    private static Answer<Object> stretto(String collaboratore) {
+        return inv -> {
+            Method metodo = inv.getMethod();
+            if ("toString".equals(metodo.getName()) && metodo.getParameterCount() == 0)
+                return collaboratore;
+            if ("hashCode".equals(metodo.getName()) && metodo.getParameterCount() == 0)
+                return System.identityHashCode(inv.getMock());
+            if ("equals".equals(metodo.getName()) && metodo.getParameterCount() == 1)
+                return inv.getMock() == inv.getArgument(0);
+            throw new ChiamataNonPrevista(collaboratore + "." + metodo.getName()
+                + Arrays.toString(inv.getArguments()));
+        };
+    }
+
+    /**
+     * Chiamata a un metodo di un collaboratore che non ha uno stub. E' un Error, non
+     * un'eccezione: segnala che va aggiunto uno stub coerente, non e' un esito del test.
+     */
+    static final class ChiamataNonPrevista extends AssertionError {
+        private static final long serialVersionUID = 1L;
+
+        ChiamataNonPrevista(String chiamata) {
+            super("Chiamata a un collaboratore senza stub: " + chiamata
+                + ". Va aggiunto uno stub coerente con il codice del collaboratore.");
+        }
+    }
+}
