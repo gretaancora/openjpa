@@ -44,8 +44,27 @@ jobs:
           path: ~/.m2
           key: cache-${{ matrix.java }}
           restore-keys: cache-${{ matrix.java }}
+      # I test che falliscono sono risultati della campagna, non errori di build: con
+      # maven.test.failure.ignore la build arriva in fondo, compila tutti i moduli e produce i report
+      # JaCoCo. I fallimenti restano visibili nel riepilogo e nei report di Surefire.
       - name: Build e test
-        run: mvn -B clean install --file pom.xml
+        run: mvn -B clean install --file pom.xml -Dmaven.test.failure.ignore=true
+      - name: Riepilogo dei test
+        if: always()
+        run: |
+          echo "### Test (Java ${{ matrix.java }})" >> "$GITHUB_STEP_SUMMARY"
+          find . -path '*/target/surefire-reports/*.txt' | sort | while read -r f; do
+            echo "- $(basename "$f" .txt): $(grep -m1 'Tests run' "$f")" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Report Surefire
+        if: always() && matrix.java == 17
+        uses: actions/upload-artifact@v6
+        with:
+          name: surefire-reports
+          path: |
+            openjpa-persistence/target/surefire-reports/
+            openjpa-jdbc/target/surefire-reports/
+          if-no-files-found: ignore
       - name: Report JaCoCo
         if: always() && matrix.java == 17
         uses: actions/upload-artifact@v6
