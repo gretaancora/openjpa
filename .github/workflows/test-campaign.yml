@@ -16,7 +16,7 @@ on:
         type: boolean
         default: false
       tests:
-        description: "Filtro dei test (-Dtest di Surefire), per esempio '*WhiteBoxTest' per le sole suite raffinate; vuoto = tutti i test"
+        description: "Filtro dei test per Surefire e PIT, per esempio '*WhiteBoxTest' o '*MutationTest'; vuoto = tutti i test (PIT: *WhiteBoxTest)"
         type: string
         default: ''
 
@@ -121,8 +121,18 @@ jobs:
           restore-keys: cache-17
       - name: Build
         run: mvn -B install -DskipTests --file pom.xml
+      # Con l'input tests PIT usa le classi di test che corrispondono al filtro, le stesse di Surefire;
+      # senza, quelle indicate nei pom (pit.targetTests, cioe' le suite *WhiteBoxTest). PIT confronta il
+      # filtro con il nome completo della classe, package compreso: per questo deve iniziare con *.
       - name: PIT
-        run: mvn -B -Ppit -pl openjpa-persistence,openjpa-jdbc verify
+        env:
+          TEST_FILTER: ${{ inputs.tests }}
+        run: |
+          if [ -n "$TEST_FILTER" ]; then
+            mvn -B -Ppit -pl openjpa-persistence,openjpa-jdbc verify -Dpit.targetTests="$TEST_FILTER"
+          else
+            mvn -B -Ppit -pl openjpa-persistence,openjpa-jdbc verify
+          fi
       - name: Report PIT
         if: always()
         uses: actions/upload-artifact@v6
