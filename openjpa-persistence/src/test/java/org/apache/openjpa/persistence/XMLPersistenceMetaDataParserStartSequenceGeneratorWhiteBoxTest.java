@@ -35,7 +35,6 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.TreeMap;
 
 import org.apache.openjpa.conf.Compatibility;
 import org.apache.openjpa.conf.OpenJPAConfiguration;
@@ -73,8 +72,11 @@ import org.xml.sax.helpers.LocatorImpl;
  * <li>R1, R2 tolti: initial-value fuori da xsd:int e allocation-size non intero sono input non
  *     producibili nel flusso reale. Il parser valida il documento con lo schema XSD (setValidating(true)
  *     nel costruttore, e uno schema c'e' sempre) e un errore di validazione interrompe la lettura
- *     (XMLMetaDataParser.error), quindi quei valori non arrivano mai al metodo. Resta R3, che lo
- *     schema non scarta.</li>
+ *     (XMLMetaDataParser.error), quindi quei valori non arrivano mai al metodo;</li>
+ * <li>R3 tolto e spostato all'integrazione: il plugin malformato viene accettato dal metodo e
+ *     l'eventuale errore emerge solo quando la sequenza viene istanziata. E' un controllo rimandato
+ *     a dopo il metodo, come per l'interfaccia dichiarata come entita' in startClass (R3); il caso
+ *     era stato classificato come difetto, poi ritirato.</li>
  * </ul>
  * I test W (W1-W4) riportano il ramo coperto e la riga; l'input e' scelto dal codice, l'oracolo
  * viene dalla documentazione, oppure, dove la documentazione non dice nulla, e' di sola robustezza.
@@ -347,23 +349,6 @@ class XMLPersistenceMetaDataParserStartSequenceGeneratorWhiteBoxTest {
     }
 
     // ---------------------------------------------------------------------------------------
-    // Test di robustezza: oracolo debole, un'eccezione qualsiasi e il repository invariato
-    // ---------------------------------------------------------------------------------------
-
-    /**
-     * R3. Input: sequence-name con la grammatica del plugin non rispettata (manca la parentesi di
-     * chiusura). Input non valido secondo M2 (formato dei plugin), che lo schema XSD non scarta:
-     * sequence-name e' una stringa qualsiasi. La specifica non dice cosa debba fare il metodo:
-     * oracolo debole.
-     */
-    @Test
-    @DisplayName("R3 - sequence-name con grammatica del plugin non rispettata")
-    void r3PluginNonValido() {
-        verificaRifiuto(() -> parser.startSequenceGenerator(
-            attributi("name", "GEN_ORD", "sequence-name", "table(Table=SEQ")));
-    }
-
-    // ---------------------------------------------------------------------------------------
     // Test white box: rami scoperti dalla suite black box
     // ---------------------------------------------------------------------------------------
 
@@ -493,17 +478,6 @@ class XMLPersistenceMetaDataParserStartSequenceGeneratorWhiteBoxTest {
             () -> assertNonImpostato(gen.getCatalog(), "catalog"));
     }
 
-    /** Oracolo debole dei test di robustezza: un'eccezione qualsiasi e il repository invariato. */
-    private void verificaRifiuto(Executable chiamata) {
-        Map<String, Stato> prima = fotografiaRepository();
-        Throwable lanciata = esegui(chiamata);
-        Map<String, Stato> dopo = fotografiaRepository();
-        assertAll(
-            () -> assertTrue(lanciata instanceof Exception,
-                "atteso: un'eccezione; ottenuto: " + (lanciata == null ? "nessuna eccezione" : lanciata)),
-            () -> assertEquals(prima, dopo, "il repository deve restare invariato"));
-    }
-
     /** Esegue la chiamata e restituisce cio' che lancia; un collaboratore senza stub non e' un esito. */
     private static Throwable esegui(Executable chiamata) {
         try {
@@ -533,13 +507,6 @@ class XMLPersistenceMetaDataParserStartSequenceGeneratorWhiteBoxTest {
 
     private int numeroGeneratori() {
         return repository.getSequenceMetaDatas().length;
-    }
-
-    private Map<String, Stato> fotografiaRepository() {
-        Map<String, Stato> foto = new TreeMap<>();
-        for (SequenceMetaData gen : repository.getSequenceMetaDatas())
-            foto.put(gen.getName(), Stato.di(gen));
-        return foto;
     }
 
     /** Valori osservabili di un generatore, per confrontare lo stato prima e dopo la chiamata. */

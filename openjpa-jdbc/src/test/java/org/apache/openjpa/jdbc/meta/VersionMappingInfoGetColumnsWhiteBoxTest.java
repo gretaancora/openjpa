@@ -44,7 +44,9 @@ import java.sql.Types;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -71,16 +73,17 @@ import org.mockito.stubbing.Answer;
  * chiamante getColumns e ne fa parte: la suite raffinata ne riprende i test senza modifiche e senza
  * test W. Classificazione dei fallimenti, ottenuta leggendo il codice:
  * <ul>
- * <li>B8: difetto D10, nato in getMultiTableColumns, a cui getColumns delega quando i template
+ * <li>B8: difetto D8, nato in getMultiTableColumns, a cui getColumns delega quando i template
  *     stanno su piu' tabelle: le colonne vengono raggruppate per tabella invece di seguire l'ordine
  *     dei template;</li>
- * <li>B9: difetto D11, nato in getSingleTable: la tabella si sceglie solo dai template e quella
+ * <li>B9: difetto D9, nato in getSingleTable: la tabella si sceglie solo dai template e quella
  *     data dall'utente viene ignorata;</li>
- * <li>R4: difetto D12, nato in getSingleTable: nessun controllo che la tabella sia la primaria o
+ * <li>R4: difetto D10, nato in getSingleTable: nessun controllo che la tabella sia la primaria o
  *     una secondaria dichiarata, controllo che invece getMultiTableColumns fa;</li>
- * <li>R5: difetto D13, nato nel metodo ereditato MappingInfo.createColumns, fuori dai metodi
- *     analizzati: con adapt = true il numero sbagliato di colonne dell'utente non viene segnalato e
- *     quelle colonne vengono scartate.</li>
+ * <li>R5: assunzione black box fallace. La documentazione non dice cosa succede se le colonne
+ *     dell'utente non sono quante i template, e il codice gestisce il caso nel metodo ereditato
+ *     MappingInfo.createColumns (con adapt = true le colonne in piu' vengono scartate): l'oracolo
+ *     diventa di sola robustezza. Il caso era stato classificato come difetto, poi ritirato.</li>
  * </ul>
  *
  * <p>Descrizione della suite black box di partenza:
@@ -348,13 +351,18 @@ class VersionMappingInfoGetColumnsWhiteBoxTest {
         verificaEccezione(() -> info.getColumns(versione, new Column[] { template("VERSN", ALTRA) }, true));
     }
 
-    /** R5. Due colonne dell'utente per un solo template. */
+    /**
+     * R5. Due colonne dell'utente per un solo template. Correzione white box: la documentazione non
+     * dice cosa succede se le colonne dell'utente non sono quante i template, e il codice gestisce
+     * il caso (MappingInfo.createColumns, adapt = true). Oracolo di sola robustezza (vedi
+     * verificaColonnePerTemplate).
+     */
     @Test
     @DisplayName("R5 - piu' colonne dell'utente che template")
     void r5PiuColonneDelleUtenteCheTemplate() {
         info.setColumns(List.of(colonnaUtente("V1", null, null), colonnaUtente("V2", null, null)));
 
-        verificaEccezione(() -> info.getColumns(versione, new Column[] { templateVersn() }, true));
+        verificaColonnePerTemplate(1, () -> info.getColumns(versione, new Column[] { templateVersn() }, true));
     }
 
     // ---------------------------------------------------------------------------------------
@@ -403,6 +411,29 @@ class VersionMappingInfoGetColumnsWhiteBoxTest {
                 "tabella della colonna " + nome),
             () -> assertSame(col, col.getTable().getColumn(DBIdentifier.newColumn(nome)),
                 "la colonna " + nome + " e' quella della tabella"));
+    }
+
+    /**
+     * Oracolo di sola robustezza per un numero di colonne dell'utente diverso da quello dei
+     * template, caso che la documentazione non definisce: nessuna eccezione, una colonna per
+     * template, ognuna contenuta in una tabella della classe (ORDINE o ORDINE_DETTAGLIO).
+     */
+    private void verificaColonnePerTemplate(int template, Callable<Column[]> chiamata) {
+        Column[][] risultato = new Column[1][];
+        Throwable lanciata = esegui(() -> risultato[0] = chiamata.call());
+        assertNull(lanciata, "nessuna eccezione");
+        Column[] colonne = risultato[0];
+        assertEquals(template, colonne.length, "una colonna per template");
+        List<Executable> verifiche = new ArrayList<>();
+        for (Column col : colonne)
+            verifiche.add(() -> {
+                assertNotNull(col, "colonna creata");
+                assertNotNull(col.getTable(), "colonna su una tabella");
+                assertTrue(List.of(ORDINE, DETTAGLIO).contains(col.getTable().getIdentifier().getName()),
+                    "tabella della classe, invece: " + col.getTable().getIdentifier());
+                assertSame(col, col.getTable().getColumn(col.getIdentifier()), "colonna contenuta nella tabella");
+            });
+        assertAll(verifiche);
     }
 
     /** Oracolo dei casi con eccezione: un'eccezione qualsiasi e tabelle invariate. */

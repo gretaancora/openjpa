@@ -74,10 +74,10 @@ import org.mockito.stubbing.Answer;
  * chiamante del metodo in OpenJPA e' Version.syncMappingInfo, che passa la versione stessa.
  * Classificazione dei fallimenti:
  * <ul>
- * <li>B4, B5, B6: difetto D15, attribuito a syncWith con meccanismo in MappingInfo.syncColumns
+ * <li>B4, B5, B6: difetto D11, attribuito a syncWith con meccanismo in MappingInfo.syncColumns
  *     (ereditato): ogni colonna viene confrontata con la sua stessa tabella, quindi la tabella delle
  *     colonne sulla secondaria non viene mai registrata, e syncWith non compensa;</li>
- * <li>B8: difetto D16, attribuito a syncWith con meccanismo in MappingInfo.syncColumn (ereditato):
+ * <li>B8: difetto D12, attribuito a syncWith con meccanismo in MappingInfo.syncColumn (ereditato):
  *     NOT NULL viene registrato solo per tipi Java non primitivi, ma le strategie di versione non
  *     marcano mai il template come NOT NULL, quindi il vincolo va perso;</li>
  * <li>R1 tolto: input impossibile nel flusso reale, perche' l'unico chiamante passa sempre la
@@ -88,7 +88,7 @@ import org.mockito.stubbing.Answer;
  *     strategia (riga 133): l'oracolo diventa di sola robustezza;</li>
  * <li>R4: assunzione black box fallace sulla responsabilita'. syncWith riporta il mapping cosi'
  *     com'e'; rifiutare una colonna su una tabella estranea tocca a chi crea il mapping
- *     (getColumns, D12): l'oracolo diventa di sola robustezza.</li>
+ *     (getColumns, D10): l'oracolo diventa di sola robustezza.</li>
  * </ul>
  * I test W riportano il ramo coperto e la riga; l'oracolo viene dalla documentazione oppure e' di
  * sola robustezza.
@@ -500,7 +500,7 @@ class VersionMappingInfoSyncWithWhiteBoxTest {
     /**
      * R4. Colonna della versione su ALTRA, tabella che non e' della classe. Correzione white box:
      * syncWith riporta il mapping cosi' com'e', e rifiutare la colonna tocca a chi crea il mapping
-     * (getColumns, D12). Oracolo di sola robustezza: nessuna eccezione, una colonna grezza VERSN,
+     * (getColumns, D10). Oracolo di sola robustezza: nessuna eccezione, una colonna grezza VERSN,
      * strategia version-number oppure omessa (e' il default).
      */
     @Test

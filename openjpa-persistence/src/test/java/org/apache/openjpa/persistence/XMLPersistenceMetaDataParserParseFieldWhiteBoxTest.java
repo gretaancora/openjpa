@@ -92,6 +92,10 @@ import org.xml.sax.helpers.AttributesImpl;
  * <li>R6 (nessuna classe corrente): lo schema ammette gli elementi degli attributi solo dentro una
  *     classe, e il parser chiama il metodo solo mentre legge una classe.</li>
  * </ul>
+ * R3 e R4 passano all'oracolo di sola robustezza: l'attributo access dell'XML corrisponde
+ * all'annotazione Access, e per S6 par. 2.3.2 il comportamento e' indefinito se Access(PROPERTY)
+ * annota un campo o Access(FIELD) un getter. R3 non lancia eccezioni e lascia uno stato coerente; R4
+ * rifiuta l'input solo dopo aver aggiunto il campo prezzo (difetto D7, rifiuto non atomico).
  * I test W riportano il ramo coperto e la riga; l'input e' scelto dal codice, l'oracolo viene dalla
  * documentazione oppure e' di sola robustezza. Il parser delle annotazioni segue la modalita' che
  * XMLPersistenceMetaDataParser.setMode gli propaga, come AnnotationPersistenceMetaDataParser.
@@ -363,22 +367,34 @@ class XMLPersistenceMetaDataParserParseFieldWhiteBoxTest {
         verificaRifiuto(() -> parseField(attributi("name", "inesistente")));
     }
 
-    /** R3. access = PROPERTY su un nome che e' solo un campo: non c'e' un getter. Fonte: S6. */
+    /**
+     * R3. access = PROPERTY su un nome che e' solo un campo: non c'e' un getter. Correzione white
+     * box: l'attributo access dell'XML corrisponde all'annotazione Access (S1 cap. 12), e per S6
+     * par. 2.3.2 il comportamento e' indefinito se Access(PROPERTY) annota un campo. Oracolo di sola
+     * robustezza (vedi verificaRobustezza).
+     */
     @Test
     @DisplayName("R3 - PROPERTY su un nome che e' solo un campo")
     void r3PropertySuSoloCampo() throws Exception {
-        classeCorrente("entity", Prodotto.class, null);
+        ClassMetaData prodotto = classeCorrente("entity", Prodotto.class, null);
 
-        verificaRifiuto(() -> parseField(attributi("name", "descrizione", "access", "PROPERTY")));
+        verificaRobustezza(prodotto, "descrizione",
+            () -> parseField(attributi("name", "descrizione", "access", "PROPERTY")));
     }
 
-    /** R4. access = FIELD su un nome che e' solo una proprieta': non c'e' un campo. Fonte: S6. */
+    /**
+     * R4. access = FIELD su un nome che e' solo una proprieta': non c'e' un campo. Correzione white
+     * box: per S6 par. 2.3.2 il comportamento e' indefinito se Access(FIELD) annota un getter.
+     * Oracolo di sola robustezza (vedi verificaRobustezza): un rifiuto controllato deve lasciare i
+     * campi invariati.
+     */
     @Test
     @DisplayName("R4 - FIELD su un nome che e' solo una proprieta'")
     void r4FieldSuSoloProprieta() throws Exception {
-        classeCorrente("entity", Prodotto.class, null);
+        ClassMetaData prodotto = classeCorrente("entity", Prodotto.class, null);
 
-        verificaRifiuto(() -> parseField(attributi("name", "prezzo", "access", "FIELD")));
+        verificaRobustezza(prodotto, "prezzo",
+            () -> parseField(attributi("name", "prezzo", "access", "FIELD")));
     }
 
     // ---------------------------------------------------------------------------------------
