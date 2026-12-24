@@ -81,6 +81,7 @@ import org.apache.openjpa.persistence.startcallback.OrdineConCallback;
 import org.apache.openjpa.util.MetaDataException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.mockito.stubbing.Answer;
@@ -529,6 +530,7 @@ class XMLPersistenceMetaDataParserStartCallbackWhiteBoxTest {
     /** R4. method-name di un metodo static, non ammesso. Fonte: S5 par. 3.6.2. */
     @Test
     @DisplayName("R4 - metodo static")
+    @Tag("known-failures") // difetto D6
     void r4MetodoStatic() {
         verificaRifiuto(ordine, () -> startCallback(MetaDataTag.PRE_PERSIST, metodo("statico")));
     }

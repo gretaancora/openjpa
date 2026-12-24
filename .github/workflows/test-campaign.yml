@@ -15,6 +15,10 @@ on:
         description: 'Esegui anche il mutation testing con PIT'
         type: boolean
         default: false
+      tests:
+        description: "Filtro dei test (-Dtest di Surefire), per esempio '*WhiteBoxTest' per le sole suite raffinate; vuoto = tutti i test"
+        type: string
+        default: ''
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -47,12 +51,31 @@ jobs:
       # I test che falliscono sono risultati della campagna, non errori di build: con
       # maven.test.failure.ignore la build arriva in fondo, compila tutti i moduli e produce i report
       # JaCoCo. I fallimenti restano visibili nel riepilogo e nei report di Surefire.
+      # Con l'input tests (solo da Run workflow) Surefire esegue solo le classi di test che
+      # corrispondono al filtro, e JaCoCo misura la copertura di quelle sole: con '*WhiteBoxTest'
+      # si ottiene la copertura delle suite raffinate senza le black box. failIfNoSpecifiedTests=false
+      # evita l'errore nei moduli che non hanno test corrispondenti. Il filtro arriva al comando
+      # attraverso una variabile d'ambiente, cosi' il testo dell'input non viene mai interpretato
+      # dalla shell.
       - name: Build e test
-        run: mvn -B clean install --file pom.xml -Dmaven.test.failure.ignore=true
+        env:
+          TEST_FILTER: ${{ inputs.tests }}
+        run: |
+          if [ -n "$TEST_FILTER" ]; then
+            mvn -B clean install --file pom.xml -Dmaven.test.failure.ignore=true \
+              -Dtest="$TEST_FILTER" -Dsurefire.failIfNoSpecifiedTests=false
+          else
+            mvn -B clean install --file pom.xml -Dmaven.test.failure.ignore=true
+          fi
       - name: Riepilogo dei test
         if: always()
+        env:
+          TEST_FILTER: ${{ inputs.tests }}
         run: |
           echo "### Test (Java ${{ matrix.java }})" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$TEST_FILTER" ]; then
+            echo "Filtro dei test: \`$TEST_FILTER\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
           find . -path '*/target/surefire-reports/*.txt' | sort | while read -r f; do
             echo "- $(basename "$f" .txt): $(grep -m1 'Tests run' "$f")" >> "$GITHUB_STEP_SUMMARY"
           done

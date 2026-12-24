@@ -61,6 +61,7 @@ import org.apache.openjpa.lib.log.Log;
 import org.apache.openjpa.meta.JavaTypes;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.mockito.stubbing.Answer;
@@ -260,6 +261,7 @@ class VersionMappingInfoGetMultiTableColumnsWhiteBoxTest {
      */
     @Test
     @DisplayName("B7 - template su tabelle alternate, con lo stesso nome su tabelle distinte")
+    @Tag("known-failures") // difetto D8
     void b7TemplateSuTabelleAlternate() {
         Column[] colonne = info.getMultiTableColumns(versione, new Column[] {
             template("V", ORDINE), template("V", DETTAGLIO), template("W", ORDINE) }, true);

@@ -70,6 +70,7 @@ import org.apache.openjpa.util.MetaDataException;
 import org.apache.openjpa.util.UserException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.mockito.stubbing.Answer;
@@ -390,6 +391,7 @@ class XMLPersistenceMetaDataParserParseFieldWhiteBoxTest {
      */
     @Test
     @DisplayName("R4 - FIELD su un nome che e' solo una proprieta'")
+    @Tag("known-failures") // difetto D7
     void r4FieldSuSoloProprieta() throws Exception {
         ClassMetaData prodotto = classeCorrente("entity", Prodotto.class, null);
 

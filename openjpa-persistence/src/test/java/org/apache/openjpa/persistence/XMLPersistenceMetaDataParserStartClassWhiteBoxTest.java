@@ -68,6 +68,7 @@ import org.apache.openjpa.persistence.startclass.OrdineAnnotato;
 import org.apache.openjpa.util.MetaDataException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.mockito.stubbing.Answer;
@@ -256,6 +257,7 @@ class XMLPersistenceMetaDataParserStartClassWhiteBoxTest {
      */
     @Test
     @DisplayName("B5 - cacheable=1 vale true")
+    @Tag("known-failures") // difetto D4
     void b5CacheableUno() throws Exception {
         parser.startClass("entity", attributi("class", Ordine.class.getName(), "cacheable", "1"));
 
@@ -656,6 +658,7 @@ class XMLPersistenceMetaDataParserStartClassWhiteBoxTest {
     /** R4. name e' un identificatore riservato di JPQL. Fonti: S3, S4. */
     @Test
     @DisplayName("R4 - nome dell'entita' riservato")
+    @Tag("known-failures") // difetto D5
     void r4NomeRiservato() {
         verificaRifiuto(() -> parser.startClass("entity",
             attributi("class", Ordine.class.getName(), "name", "ORDER")));

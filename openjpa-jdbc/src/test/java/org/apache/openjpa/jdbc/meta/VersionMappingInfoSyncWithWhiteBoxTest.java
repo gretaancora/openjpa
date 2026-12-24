@@ -62,6 +62,7 @@ import org.apache.openjpa.lib.log.Log;
 import org.apache.openjpa.meta.JavaTypes;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.mockito.stubbing.Answer;
@@ -205,6 +206,7 @@ class VersionMappingInfoSyncWithWhiteBoxTest {
      */
     @Test
     @DisplayName("B4 - colonne sulla primaria e sulla secondaria")
+    @Tag("known-failures") // difetto D11
     void b4ColonneSuDueTabelle() {
         info.syncWith(versione("version-numbers", new Column[] {
             colonna(ordine, "V1", Types.INTEGER), colonna(dettaglio, "V2", Types.INTEGER) }, null, null));
@@ -222,6 +224,7 @@ class VersionMappingInfoSyncWithWhiteBoxTest {
      */
     @Test
     @DisplayName("B5 - ordine invertito tra secondaria e primaria")
+    @Tag("known-failures") // difetto D11
     void b5OrdineInvertito() {
         info.syncWith(versione("version-numbers", new Column[] {
             colonna(dettaglio, "V2", Types.INTEGER), colonna(ordine, "V1", Types.INTEGER) }, null, null));
@@ -239,6 +242,7 @@ class VersionMappingInfoSyncWithWhiteBoxTest {
      */
     @Test
     @DisplayName("B6 - stesso nome su tabelle distinte")
+    @Tag("known-failures") // difetto D11
     void b6StessoNomeSuTabelleDistinte() {
         info.syncWith(versione("version-numbers", new Column[] {
             colonna(ordine, "V", Types.INTEGER), colonna(dettaglio, "V", Types.INTEGER) }, null, null));
@@ -276,6 +280,7 @@ class VersionMappingInfoSyncWithWhiteBoxTest {
      */
     @Test
     @DisplayName("B8 - colonna NOT NULL")
+    @Tag("known-failures") // difetto D12
     void b8ColonnaNotNull() {
         Column versn = colonna(ordine, "VERSN", Types.INTEGER);
         versn.setNotNull(true);

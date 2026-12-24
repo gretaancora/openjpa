@@ -51,6 +51,7 @@ import org.apache.openjpa.meta.SequenceMetaData;
 import org.apache.openjpa.util.MetaDataException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.mockito.stubbing.Answer;
@@ -186,6 +187,7 @@ class XMLPersistenceMetaDataParserStartSequenceGeneratorWhiteBoxTest {
      */
     @Test
     @DisplayName("B3 - solo name: si applicano i default")
+    @Tag("known-failures") // difetto D1, D2
     void b3SoloNameDefault() {
         parser.startSequenceGenerator(attributi("name", "GEN_ORD"));
 
@@ -280,6 +282,7 @@ class XMLPersistenceMetaDataParserStartSequenceGeneratorWhiteBoxTest {
      */
     @Test
     @DisplayName("B8 - dentro un'entita', senza name: nome dell'entita' e default")
+    @Tag("known-failures") // difetto D1, D3
     void b8DentroEntitaSenzaName() {
         parser.pushElement(entitaOrdine());
 
@@ -296,6 +299,7 @@ class XMLPersistenceMetaDataParserStartSequenceGeneratorWhiteBoxTest {
      */
     @Test
     @DisplayName("B9 - dentro la chiave primaria, senza name: nome dell'entita'")
+    @Tag("known-failures") // difetto D1, D3
     void b9DentroChiavePrimariaSenzaName() {
         ClassMetaData ordine = entitaOrdine();
         parser.pushElement(ordine);

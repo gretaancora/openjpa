@@ -61,6 +61,7 @@ import org.apache.openjpa.lib.log.Log;
 import org.apache.openjpa.meta.JavaTypes;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.mockito.stubbing.Answer;
@@ -258,6 +259,7 @@ class VersionMappingInfoGetColumnsWhiteBoxTest {
      */
     @Test
     @DisplayName("B8 - template su tabelle alternate, con lo stesso nome su tabelle distinte")
+    @Tag("known-failures") // difetto D8
     void b8TemplateSuTabelleAlternate() {
         Column[] colonne = info.getColumns(versione, new Column[] {
             template("V", ORDINE), template("V", DETTAGLIO), template("W", ORDINE) }, true);
@@ -277,6 +279,7 @@ class VersionMappingInfoGetColumnsWhiteBoxTest {
      */
     @Test
     @DisplayName("B9 - tabella secondaria data dall'utente")
+    @Tag("known-failures") // difetto D9
     void b9TabellaDellUtente() {
         info.setColumns(List.of(colonnaUtente("VERSN", DETTAGLIO, null)));
 
@@ -347,6 +350,7 @@ class VersionMappingInfoGetColumnsWhiteBoxTest {
     /** R4. Template su ALTRA, tabella dello schema che la classe non dichiara. */
     @Test
     @DisplayName("R4 - template su una tabella non dichiarata")
+    @Tag("known-failures") // difetto D10
     void r4TemplateSuTabellaNonDichiarata() {
         verificaEccezione(() -> info.getColumns(versione, new Column[] { template("VERSN", ALTRA) }, true));
     }

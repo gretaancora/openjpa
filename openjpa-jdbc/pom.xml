@@ -42,10 +42,11 @@
              argLine e' vuota quando JaCoCo non viene eseguito. -->
         <argLine></argLine>
         <surefire.jvm.args>@{argLine} ${test.jvm.arguments}</surefire.jvm.args>
-        <!-- classe mutata da PIT e test usati (di default tutti i test il cui nome inizia con la classe;
-             per misurare una sola suite: -Dpit.targetTests=<nome completo della classe di test>) -->
+        <!-- classe mutata da PIT e test usati: le suite raffinate del white box (le black box restano fuori,
+             perche' contengono test che falliscono); per misurare una sola suite:
+             -Dpit.targetTests=<nome completo della classe di test> -->
         <pit.targetClasses>org.apache.openjpa.jdbc.meta.VersionMappingInfo*</pit.targetClasses>
-        <pit.targetTests>org.apache.openjpa.jdbc.meta.VersionMappingInfo*Test</pit.targetTests>
+        <pit.targetTests>org.apache.openjpa.jdbc.meta.VersionMappingInfo*WhiteBoxTest</pit.targetTests>
     </properties>
 
     <build>
@@ -149,6 +150,15 @@
             </properties>
             <build>
                 <plugins>
+                    <!-- PIT esegue da se' i test: Surefire non serve e, con i test che falliscono, fermerebbe
+                         la build prima di arrivare a PIT -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <skip>true</skip>
+                        </configuration>
+                    </plugin>
                     <plugin>
                         <groupId>org.pitest</groupId>
                         <artifactId>pitest-maven</artifactId>
@@ -168,6 +178,10 @@
                                 <param>${pit.targetTests}</param>
                             </targetTests>
                             <parseSurefireConfig>false</parseSurefireConfig>
+                            <!-- i test che hanno trovato difetti falliscono senza mutazioni e fermerebbero PIT -->
+                            <excludedGroups>
+                                <param>known-failures</param>
+                            </excludedGroups>
                             <timestampedReports>false</timestampedReports>
                             <outputFormats>
                                 <param>HTML</param>
