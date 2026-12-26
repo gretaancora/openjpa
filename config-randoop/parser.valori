@@ -1,0 +1,38 @@
+START CLASSLITERALS
+CLASSNAME
+org.apache.openjpa.persistence.SupportoRandoop
+LITERALS
+String:"codice"
+String:"descrizione"
+String:"relazione"
+String:"mappa"
+String:"GEN_ORD"
+END CLASSLITERALS
+
+START CLASSLITERALS
+CLASSNAME
+org.apache.openjpa.persistence.SupportoRandoop$Callback
+LITERALS
+String:"primaDiSalvare"
+String:"annotato"
+String:"conParametro"
+END CLASSLITERALS
+
+START CLASSLITERALS
+CLASSNAME
+org.apache.openjpa.persistence.XMLPersistenceMetaDataParser
+LITERALS
+int:2
+int:4
+int:7
+String:"entity"
+String:"embeddable"
+String:"mapped-superclass"
+String:"id"
+String:"basic"
+String:"transient"
+String:"entity-listener"
+String:"pre-persist"
+String:"pre-update"
+String:"post-load"
+END CLASSLITERALS

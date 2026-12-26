@@ -1,0 +1,3 @@
+org.apache.openjpa.jdbc.meta.SupportoRandoop.stato(org.apache.openjpa.jdbc.schema.Column[])
+org.apache.openjpa.jdbc.meta.SupportoRandoop.stato(org.apache.openjpa.jdbc.meta.Version)
+org.apache.openjpa.jdbc.meta.SupportoRandoop.stato(org.apache.openjpa.jdbc.meta.VersionMappingInfo)

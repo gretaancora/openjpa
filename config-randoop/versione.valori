@@ -1,0 +1,16 @@
+START CLASSLITERALS
+CLASSNAME
+org.apache.openjpa.jdbc.meta.SupportoRandoop
+LITERALS
+int:4
+int:93
+String:"VERSN"
+String:"V2"
+END CLASSLITERALS
+
+START CLASSLITERALS
+CLASSNAME
+org.apache.openjpa.jdbc.meta.MappingInfo
+LITERALS
+String:"timestamp"
+END CLASSLITERALS
