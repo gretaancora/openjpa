@@ -1,0 +1,6 @@
+The test class does not compile. These are the errors reported by the compiler:
+
+XMLPersistenceMetaDataParserLlmZ2Test.java:[83,14] endEntity(java.lang.String) in org.apache.openjpa.persistence.XMLPersistenceMetaDataParserLlmZ2Test.TestParser cannot implement endEntity(java.lang.String) in org.xml.sax.ext.LexicalHandler
+  attempting to assign weaker access privileges; was public
+
+Fix only what prevents compilation. Do not add or remove tests, and do not change their inputs or expected results. Reply with the complete source file in a single Java code block.

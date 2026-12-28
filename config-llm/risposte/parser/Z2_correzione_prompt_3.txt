@@ -1,0 +1,7 @@
+The test class compiles, but the tests fail because an object they use is not set up correctly. This is the error:
+
+java.lang.NullPointerException: Cannot invoke "org.apache.openjpa.meta.MetaDataFactory.setRepository(org.apache.openjpa.meta.MetaDataRepository)" because "factory" is null
+        at org.apache.openjpa.meta.MetaDataRepository.setMetaDataFactory(MetaDataRepository.java:214)
+        at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserLlmZ2Test.setUp(XMLPersistenceMetaDataParserLlmZ2Test.java:95)
+
+Fix only the set-up. Do not add or remove tests, and do not change their inputs or expected results. Reply with the complete source file in a single Java code block.

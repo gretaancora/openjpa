@@ -1,0 +1,5 @@
+The test class does not compile. These are the errors reported by the compiler:
+
+[PASTE THE ERRORS HERE]
+
+Fix only what prevents compilation. Do not add or remove tests, and do not change their inputs or expected results. Reply with the complete source file in a single Java code block.

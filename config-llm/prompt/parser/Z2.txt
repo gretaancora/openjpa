@@ -1,0 +1,23 @@
+You are an experienced Java test engineer. Write unit tests for the class XMLPersistenceMetaDataParser of Apache OpenJPA 4.3, which reads the orm.xml mapping files of Jakarta Persistence 3.2.
+
+Methods under test, all to be covered:
+1. protected boolean startSequenceGenerator(Attributes attrs)
+2. protected boolean startClass(String elem, Attributes attrs)
+3. private boolean startCallback(MetaDataTag callback, Attributes attrs)
+4. private FieldMetaData parseField(Attributes attrs)
+startCallback and parseField are private. Do not use reflection: reach them as the XML reader does, by calling startClass and then startClassElement with the name and the attributes of an XML element.
+
+Attached files:
+- api_class.txt: signatures and Javadoc of the class and of its superclasses, without method bodies;
+- api.txt: signatures and Javadoc of the classes it works with, without method bodies;
+- spec.txt: the parts of the Jakarta Persistence specification, of its XML schema and of the OpenJPA manual that concern these methods.
+
+Rules:
+- Java 17, JUnit Jupiter (org.junit.jupiter.api) and, if you need it, Mockito 5. No other library.
+- One complete source file: package org.apache.openjpa.persistence, class XMLPersistenceMetaDataParserLlmZ2Test, with any sample class it needs as a static nested class.
+- Unit tests only: no database, no EntityManagerFactory, no complete XML document.
+- Use only OpenJPA classes, constructors and methods that appear in the attached files.
+- Above each test write one comment line, "// Source: ...", saying where its expected result comes from: a class and method, a section of the specification or a type of the XML schema.
+- Work only from the attached files. Do not search the web.
+
+Reply with the test class in a single Java code block.

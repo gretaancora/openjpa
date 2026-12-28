@@ -1,0 +1,76 @@
+You are an experienced Java test engineer. Write unit tests for the class XMLPersistenceMetaDataParser of Apache OpenJPA 4.3, which reads the orm.xml mapping files of Jakarta Persistence 3.2.
+
+Methods under test, all to be covered:
+1. protected boolean startSequenceGenerator(Attributes attrs)
+2. protected boolean startClass(String elem, Attributes attrs)
+3. private boolean startCallback(MetaDataTag callback, Attributes attrs)
+4. private FieldMetaData parseField(Attributes attrs)
+startCallback and parseField are private. Do not use reflection: reach them as the XML reader does, by calling startClass and then startClassElement with the name and the attributes of an XML element.
+
+Attached files:
+- code.txt: the source of the class, split into three parts of which the one with the methods under test comes first, and of its superclasses CFMetaDataParser and XMLMetaDataParser;
+- api.txt: signatures and Javadoc of the classes it works with, without method bodies;
+- spec.txt: the parts of the Jakarta Persistence specification, of its XML schema and of the OpenJPA manual that concern these methods.
+
+Rules:
+- Java 17, JUnit Jupiter (org.junit.jupiter.api) and, if you need it, Mockito 5. No other library.
+- One complete source file: package org.apache.openjpa.persistence, class XMLPersistenceMetaDataParserLlmF2Test, with any sample class it needs as a static nested class.
+- Unit tests only: no database, no EntityManagerFactory, no complete XML document.
+- Use only OpenJPA classes, constructors and methods that appear in the attached files.
+- Above each test write one comment line, "// Source: ...", saying where its expected result comes from: a class and method, a section of the specification or a type of the XML schema.
+- Work only from the attached files. Do not search the web.
+
+This is an example of a test written for another method of the class:
+
+```java
+package org.apache.openjpa.persistence;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import org.apache.openjpa.conf.OpenJPAConfiguration;
+import org.apache.openjpa.lib.log.Log;
+import org.apache.openjpa.meta.MetaDataRepository;
+import org.apache.openjpa.meta.QueryMetaData;
+import org.junit.jupiter.api.Test;
+import org.xml.sax.Attributes;
+import org.xml.sax.Locator;
+import org.xml.sax.SAXException;
+
+class StartNamedQueryExampleTest {
+
+    /** Parser with the given repository, ready to read the elements of an orm.xml file. */
+    private static XMLPersistenceMetaDataParser newParser(MetaDataRepository repository) {
+        OpenJPAConfiguration conf = mock(OpenJPAConfiguration.class);
+        when(conf.getLog(OpenJPAConfiguration.LOG_METADATA)).thenReturn(mock(Log.class));
+        XMLPersistenceMetaDataParser parser = new XMLPersistenceMetaDataParser(conf);
+        parser.setRepository(repository);
+        parser.setDocumentLocator(mock(Locator.class));
+        return parser;
+    }
+
+    private static Attributes nameAttribute(String value) {
+        Attributes attributes = mock(Attributes.class);
+        when(attributes.getValue("name")).thenReturn(value);
+        return attributes;
+    }
+
+    // Source: Javadoc of MetaDataRepository.addQueryMetaData
+    @Test
+    void startNamedQuery_newName_isRegisteredInRepository() throws SAXException {
+        MetaDataRepository repository = mock(MetaDataRepository.class, RETURNS_DEEP_STUBS);
+        when(repository.searchQueryMetaDataByName("findAllInvoices")).thenReturn(null);
+        when(repository.addQueryMetaData(null, "findAllInvoices")).thenReturn(mock(QueryMetaData.class));
+        XMLPersistenceMetaDataParser parser = newParser(repository);
+
+        assertTrue(parser.startNamedQuery(nameAttribute("findAllInvoices")));
+
+        verify(repository).addQueryMetaData(null, "findAllInvoices");
+    }
+}
+```
+
+Reply with the test class in a single Java code block.

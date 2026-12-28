@@ -1,0 +1,82 @@
+You are an experienced Java test engineer. Write unit tests for the class VersionMappingInfo of Apache OpenJPA 4.3, which describes how the version of an entity is mapped to database columns.
+
+Methods under test, all to be covered:
+1. public Column[] getColumns(Version version, Column[] templates, boolean adapt)
+2. public Column[] getMultiTableColumns(Version vers, Column[] templates, boolean adapt)
+3. public void syncWith(Version version)
+4. boolean spansMultipleTables(Column[] cols)
+Do not use reflection.
+
+Attached files:
+- code.txt: the source of the class and of its superclass MappingInfo;
+- api.txt: signatures and Javadoc of the classes it works with, without method bodies;
+- spec.txt: the parts of the Jakarta Persistence specification and of the OpenJPA manual that concern these methods.
+
+Rules:
+- Java 17, JUnit Jupiter (org.junit.jupiter.api) and, if you need it, Mockito 5. No other library.
+- One complete source file: package org.apache.openjpa.jdbc.meta, class VersionMappingInfoLlmF2Test, with any sample class it needs as a static nested class.
+- Unit tests only: no database, no EntityManagerFactory.
+- Use only OpenJPA classes, constructors and methods that appear in the attached files.
+- Above each test write one comment line, "// Source: ...", saying where its expected result comes from: a class and method or a section of the specification.
+- Work only from the attached files. Do not search the web.
+
+This is an example of a test written for another method of the class:
+
+```java
+package org.apache.openjpa.jdbc.meta;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import org.apache.openjpa.jdbc.identifier.DBIdentifier;
+import org.apache.openjpa.jdbc.schema.Column;
+import org.apache.openjpa.jdbc.schema.Index;
+import org.apache.openjpa.jdbc.schema.Table;
+import org.apache.openjpa.jdbc.sql.DBDictionary;
+import org.junit.jupiter.api.Test;
+
+class GetIndexExampleTest {
+
+    /** Version whose repository only answers what getIndex asks. */
+    private static Version newVersion() {
+        MappingRepository repository = mock(MappingRepository.class);
+        when(repository.getMappingDefaults()).thenReturn(mock(MappingDefaults.class));
+        when(repository.getDBDictionary()).thenReturn(mock(DBDictionary.class));
+        Version version = mock(Version.class);
+        when(version.getMappingRepository()).thenReturn(repository);
+        when(version.getRepository()).thenReturn(repository);
+        return version;
+    }
+
+    /** Column of a table without indexes, which creates the given index when asked. */
+    private static Column newVersionColumn(Index created) {
+        Table table = mock(Table.class);
+        when(table.getIndexes()).thenReturn(new Index[0]);
+        when(table.addIndex(any(DBIdentifier.class))).thenReturn(created);
+        Column column = mock(Column.class);
+        when(column.getTable()).thenReturn(table);
+        when(column.getIdentifier()).thenReturn(DBIdentifier.newColumn("VERSN"));
+        return column;
+    }
+
+    // Source: Javadoc of MappingInfo.createIndex (the user's index information is merged)
+    @Test
+    void getIndex_uniqueIndexDeclaredByUser_isCreatedOnVersionColumn() {
+        Column column = newVersionColumn(new Index());
+        Index declared = new Index(DBIdentifier.newIndex("IDX_VERSN"), null);
+        declared.setUnique(true);
+        VersionMappingInfo info = new VersionMappingInfo();
+        info.setIndex(declared);
+
+        Index result = info.getIndex(newVersion(), new Column[] { column }, true);
+
+        assertTrue(result.isUnique());
+        assertArrayEquals(new Column[] { column }, result.getColumns());
+    }
+}
+```
+
+Reply with the test class in a single Java code block.

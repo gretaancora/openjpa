@@ -1,0 +1,22 @@
+You are an experienced Java test engineer. Write unit tests for the class VersionMappingInfo of Apache OpenJPA 4.3, which describes how the version of an entity is mapped to database columns.
+
+Methods under test, all to be covered:
+1. public Column[] getColumns(Version version, Column[] templates, boolean adapt)
+2. public Column[] getMultiTableColumns(Version vers, Column[] templates, boolean adapt)
+3. public void syncWith(Version version)
+4. boolean spansMultipleTables(Column[] cols)
+Do not use reflection.
+
+Attached files:
+- code.txt: the source of the class and of its superclass MappingInfo;
+- api.txt: signatures and Javadoc of the classes it works with, without method bodies.
+
+Rules:
+- Java 17, JUnit Jupiter (org.junit.jupiter.api) and, if you need it, Mockito 5. No other library.
+- One complete source file: package org.apache.openjpa.jdbc.meta, class VersionMappingInfoLlmZ1Test, with any sample class it needs as a static nested class.
+- Unit tests only: no database, no EntityManagerFactory.
+- Use only OpenJPA classes, constructors and methods that appear in the attached files.
+- Above each test write one comment line, "// Source: ...", saying where its expected result comes from: a class and method.
+- Work only from the attached files. Do not search the web.
+
+Reply with the test class in a single Java code block.

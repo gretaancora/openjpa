@@ -1,0 +1,66 @@
+You are an experienced Java test engineer. Write unit tests for the class XMLPersistenceMetaDataParser of Apache OpenJPA 4.3, which reads the orm.xml mapping files of Jakarta Persistence 3.2.
+
+Methods under test, all to be covered:
+1. protected boolean startSequenceGenerator(Attributes attrs)
+2. protected boolean startClass(String elem, Attributes attrs)
+3. private boolean startCallback(MetaDataTag callback, Attributes attrs)
+4. private FieldMetaData parseField(Attributes attrs)
+startCallback and parseField are private. Do not use reflection: reach them as the XML reader does, by calling startClass and then startClassElement with the name and the attributes of an XML element.
+
+Attached files:
+- code.txt: the source of the class, split into three parts of which the one with the methods under test comes first, and of its superclasses CFMetaDataParser and XMLMetaDataParser;
+- api.txt: signatures and Javadoc of the classes it works with, without method bodies;
+- spec.txt: the parts of the Jakarta Persistence specification, of its XML schema and of the OpenJPA manual that concern these methods.
+
+Rules:
+- Java 17, JUnit Jupiter (org.junit.jupiter.api) and, if you need it, Mockito 5. No other library.
+- One complete source file: package org.apache.openjpa.persistence, class XMLPersistenceMetaDataParserLlmF1Test, with any sample class it needs as a static nested class.
+- Unit tests only: no database, no EntityManagerFactory, no complete XML document.
+- Use only OpenJPA classes, constructors and methods that appear in the attached files.
+- Above each test write one comment line, "// Source: ...", saying where its expected result comes from: a class and method, a section of the specification or a type of the XML schema.
+- Work only from the attached files. Do not search the web.
+
+This is an example of a test written for another method of the class:
+
+```java
+package org.apache.openjpa.persistence;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.apache.openjpa.conf.OpenJPAConfigurationImpl;
+import org.junit.jupiter.api.Test;
+import org.xml.sax.SAXException;
+import org.xml.sax.helpers.AttributesImpl;
+import org.xml.sax.helpers.LocatorImpl;
+
+class StartNamedQueryExampleTest {
+
+    /** Parser ready to read the elements of an orm.xml file. */
+    private static XMLPersistenceMetaDataParser newParser() {
+        OpenJPAConfigurationImpl conf = new OpenJPAConfigurationImpl();
+        conf.setSpecification("jpa 3.2");
+        XMLPersistenceMetaDataParser parser = new XMLPersistenceMetaDataParser(conf);
+        parser.setDocumentLocator(new LocatorImpl());
+        return parser;
+    }
+
+    private static AttributesImpl nameAttribute(String value) {
+        AttributesImpl attributes = new AttributesImpl();
+        attributes.addAttribute("", "name", "name", "CDATA", value);
+        return attributes;
+    }
+
+    // Source: Javadoc of MetaDataRepository.searchQueryMetaDataByName
+    @Test
+    void startNamedQuery_newName_isRegisteredInRepository() throws SAXException {
+        XMLPersistenceMetaDataParser parser = newParser();
+
+        assertTrue(parser.startNamedQuery(nameAttribute("findAllInvoices")));
+
+        assertNotNull(parser.getRepository().searchQueryMetaDataByName("findAllInvoices"));
+    }
+}
+```
+
+Reply with the test class in a single Java code block.

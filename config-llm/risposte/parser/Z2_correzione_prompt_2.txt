@@ -1,0 +1,10 @@
+The test class compiles, but the tests fail because an object they use is not set up correctly. This is the error:
+
+java.lang.NullPointerException: Cannot invoke "org.apache.openjpa.meta.MetaDataFactory.getDefaults()" because "this._factory" is null
+        at org.apache.openjpa.meta.MetaDataRepository.addMetaData(MetaDataRepository.java:933)
+        at org.apache.openjpa.persistence.XMLPersistenceMetaDataParser.startClass(XMLPersistenceMetaDataParser.java:1122)
+        at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserLlmZ2Test$TestParser.startEntity(XMLPersistenceMetaDataParserLlmZ2Test.java:71)
+        at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserLlmZ2Test.startSampleEntity(XMLPersistenceMetaDataParserLlmZ2Test.java:149)
+        at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserLlmZ2Test.differentLifecycleEventsCanHaveDifferentMethods(XMLPersistenceMetaDataParserLlmZ2Test.java:365)
+
+Fix only the set-up. Do not add or remove tests, and do not change their inputs or expected results. Reply with the complete source file in a single Java code block.

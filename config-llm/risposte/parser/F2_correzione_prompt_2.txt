@@ -1,0 +1,14 @@
+The test class compiles, but the tests fail because an object they use is not set up correctly. These are the errors:
+
+java.lang.ClassCastException: class org.mockito.internal.creation.bytebuddy.codegen.Member$MockitoMock$JDdMw1Ev cannot be cast to class java.lang.reflect.Method (org.mockito.internal.creation.bytebuddy.codegen.Member$MockitoMock$JDdMw1Ev is in unnamed module of loader 'app'; java.lang.reflect.Method is in module java.base of loader 'bootstrap')
+	at org.apache.openjpa.persistence.XMLPersistenceMetaDataParser.parseField(XMLPersistenceMetaDataParser.java:1507)
+	at org.apache.openjpa.persistence.XMLPersistenceMetaDataParser.startStrategy(XMLPersistenceMetaDataParser.java:1614)
+	at org.apache.openjpa.persistence.XMLPersistenceMetaDataParser.startClassElement(XMLPersistenceMetaDataParser.java:929)
+	at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserLlmF2Test.parseField_basicEagerFetch_includesDefaultFetchGroup(XMLPersistenceMetaDataParserLlmF2Test.java:898)
+
+java.lang.NullPointerException: Cannot invoke "java.lang.Class.getSuperclass()" because the return value of "org.apache.openjpa.meta.ClassMetaData.getDescribedType()" is null
+	at org.apache.openjpa.persistence.XMLPersistenceMetaDataParser.storeCallbacks(XMLPersistenceMetaDataParser.java:2286)
+	at org.apache.openjpa.persistence.XMLPersistenceMetaDataParser.endClass(XMLPersistenceMetaDataParser.java:1187)
+	at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserLlmF2Test.startCallback_postLoad_registersAfterLoadEvent(XMLPersistenceMetaDataParserLlmF2Test.java:626)
+
+Fix only the set-up. Do not add or remove tests, and do not change their inputs or expected results. Reply with the complete source file in a single Java code block.
