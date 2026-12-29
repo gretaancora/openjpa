@@ -1,0 +1,20 @@
+The test class compiles, but the tests fail because an object they use is not set up correctly. These are the errors:
+
+java.lang.NullPointerException: Cannot invoke "org.apache.openjpa.jdbc.meta.MappingRepository.getMappingDefaults()" because the return value of "org.apache.openjpa.jdbc.meta.Version.getMappingRepository()" is null
+	at org.apache.openjpa.jdbc.meta.VersionMappingInfo.getColumns(VersionMappingInfo.java:62)
+	at org.apache.openjpa.jdbc.meta.VersionMappingInfoLlmZ2Test.getColumnsPreservesOrderOfExistingVersionColumns(VersionMappingInfoLlmZ2Test.java:205)
+
+java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:220)
+	at java.base/java.util.Arrays$ArrayList.<init>(Arrays.java:4197)
+	at java.base/java.util.Arrays.asList(Arrays.java:4181)
+	at org.apache.openjpa.jdbc.meta.VersionMappingInfo.getMultiTableColumns(VersionMappingInfo.java:74)
+	at org.apache.openjpa.jdbc.meta.VersionMappingInfoLlmZ2Test.getMultiTableColumnsReturnsColumnsFromPrimaryAndSecondaryTables(VersionMappingInfoLlmZ2Test.java:303)
+
+java.lang.NullPointerException: Cannot invoke "org.apache.openjpa.jdbc.meta.MappingRepository.getDBDictionary()" because the return value of "org.apache.openjpa.meta.MetaDataContext.getRepository()" is null
+	at org.apache.openjpa.jdbc.meta.MappingInfo.syncColumn(MappingInfo.java:1884)
+	at org.apache.openjpa.jdbc.meta.MappingInfo.syncColumns(MappingInfo.java:1754)
+	at org.apache.openjpa.jdbc.meta.VersionMappingInfo.syncWith(VersionMappingInfo.java:130)
+	at org.apache.openjpa.jdbc.meta.VersionMappingInfoLlmZ2Test.syncWithClearsStaleIndexWhenVersionHasNoIndex(VersionMappingInfoLlmZ2Test.java:557)
+
+Fix only the set-up. Do not add or remove tests, and do not change their inputs or expected results. Reply with the complete source file in a single Java code block.
