@@ -124,12 +124,16 @@ jobs:
       # Con l'input tests PIT usa le classi di test che corrispondono al filtro, le stesse di Surefire;
       # senza, quelle indicate nei pom (pit.targetTests, cioe' le suite *WhiteBoxTest). PIT confronta il
       # filtro con il nome completo della classe, package compreso: per questo deve iniziare con *.
+      # Con un filtro che contiene Llm, PIT ignora i test che falliscono gia' senza mutazioni invece di
+      # fermarsi: i test generati si conservano senza modifiche, quindi senza il tag known-failures.
       - name: PIT
         env:
           TEST_FILTER: ${{ inputs.tests }}
         run: |
           if [ -n "$TEST_FILTER" ]; then
-            mvn -B -Ppit -pl openjpa-persistence,openjpa-jdbc verify -Dpit.targetTests="$TEST_FILTER"
+            case "$TEST_FILTER" in *Llm*) SKIP_FAILING=true ;; *) SKIP_FAILING=false ;; esac
+            mvn -B -Ppit -pl openjpa-persistence,openjpa-jdbc verify -Dpit.targetTests="$TEST_FILTER" \
+              -Dpit.skipFailingTests="$SKIP_FAILING"
           else
             mvn -B -Ppit -pl openjpa-persistence,openjpa-jdbc verify
           fi

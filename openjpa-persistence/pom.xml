@@ -47,6 +47,9 @@
              -Dpit.targetTests=<nome completo della classe di test> -->
         <pit.targetClasses>org.apache.openjpa.persistence.XMLPersistenceMetaDataParser*</pit.targetClasses>
         <pit.targetTests>org.apache.openjpa.persistence.XMLPersistenceMetaDataParser*WhiteBoxTest</pit.targetTests>
+        <!-- true solo per i test generati da LLM (vedi test-campaign.yml): quelli che falliscono non hanno il
+             tag known-failures e PIT li ignora; per le altre suite un test che fallisce ferma PIT -->
+        <pit.skipFailingTests>false</pit.skipFailingTests>
     </properties>
 
     <build>
@@ -174,6 +177,7 @@
                             <excludedGroups>
                                 <param>known-failures</param>
                             </excludedGroups>
+                            <skipFailingTests>${pit.skipFailingTests}</skipFailingTests>
                             <timestampedReports>false</timestampedReports>
                             <outputFormats>
                                 <param>HTML</param>
