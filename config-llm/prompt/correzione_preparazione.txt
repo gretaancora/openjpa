@@ -1,0 +1,5 @@
+The test class compiles, but the tests fail because an object they use is not set up correctly. This is the error:
+
+[PASTE THE ERROR HERE]
+
+Fix only the set-up. Do not add or remove tests, and do not change their inputs or expected results. Reply with the complete source file in a single Java code block.
