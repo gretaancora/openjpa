@@ -1,0 +1,6 @@
+The class does not compile. These are the errors reported by the compiler:
+
+XMLPersistenceMetaDataParser.java:[336,5] variable conf might not have been initialized
+XMLPersistenceMetaDataParser.java:[1469,37] variable cascades might not have been initialized
+
+Fix only what prevents compilation. Reply with the complete source code of the class.

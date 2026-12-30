@@ -1,0 +1,7 @@
+The class does not compile. These are the errors reported by the compiler:
+
+XMLPersistenceMetaDataParser.java:[1518,53] variable field is already defined in method parseField(org.xml.sax.Attributes)
+XMLPersistenceMetaDataParser.java:[1759,29] incompatible types: org.apache.openjpa.meta.FieldMetaData cannot be converted to boolean
+XMLPersistenceMetaDataParser.java:[1841,43] incompatible types: org.apache.openjpa.meta.ValueMetaData cannot be converted to boolean
+
+Fix only what prevents compilation. Reply with the complete source code of the class.
