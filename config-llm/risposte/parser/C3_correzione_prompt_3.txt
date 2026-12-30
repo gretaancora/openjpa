@@ -1,0 +1,6 @@
+The class compiles, but the rest of the system does not. XMLPersistenceMappingParser, which extends it, gives this error:
+
+XMLPersistenceMappingParser.java:[2032,73] cannot find symbol
+  symbol:   variable _cls
+
+Fix only what prevents compilation. Reply with the complete source code of the class.
