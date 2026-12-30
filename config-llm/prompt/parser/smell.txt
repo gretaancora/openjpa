@@ -1,0 +1,197 @@
+SonarCloud diagnostic of XMLPersistenceMetaDataParser.java: 195 smells
+
+- line 154, java:S3252: Use static access with "org.apache.openjpa.meta.AbstractCFMetaDataFactory" for "Parser".
+- line 188, java:S116: Rename this field "_embeddables" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 190, java:S116: Rename this field "_embeddableAccess" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 193, java:S116: Rename this field "_fgs" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 193, java:S1450: Remove the "_fgs" field and declare it as a local variable in the relevant methods.
+- line 194, java:S116: Rename this field "_fgList" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 195, java:S116: Rename this field "_referencedFgList" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 196, java:S116: Rename this field "_currentFg" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 197, java:S116: Rename this field "_fetchAttrList" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 231, java:S1192: Define a constant instead of duplicating this literal "query" 3 times. [related lines: 1960, 2064]
+- line 239, java:S1192: Define a constant instead of duplicating this literal "maps-id" 3 times. [related lines: 1748, 1772]
+- line 279, java:S116: Rename this field "_conf" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 280, java:S116: Rename this field "_repos" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 281, java:S116: Rename this field "_parser" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 282, java:S116: Rename this field "_envLoader" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 283, java:S116: Rename this field "_mode" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 284, java:S116: Rename this field "_override" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 286, java:S116: Rename this field "_elements" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 287, java:S116: Rename this field "_parents" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 289, java:S116: Rename this field "_externalValues" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 291, java:S116: Rename this field "_cls" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 293, java:S116: Rename this field "_parseList" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 294, java:S116: Rename this field "_fieldPos" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 295, java:S116: Rename this field "_clsPos" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 296, java:S116: Rename this field "_access" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 297, java:S116: Rename this field "_strategy" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 298, java:S116: Rename this field "_cascades" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 299, java:S116: Rename this field "_pkgCascades" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 300, java:S116: Rename this field "_orphanRemoval" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 302, java:S116: Rename this field "_listener" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 303, java:S116: Rename this field "_callbacks" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 304, java:S116: Rename this field "_listeners" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 305, java:S116: Rename this field "_highs" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 306, java:S116: Rename this field "_isXMLMappingMetaDataComplete" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 308, java:S116: Rename this field "_ormVersion" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 309, java:S116: Rename this field "_schemaLocation" to match the regular expression '^[a-z][a-zA-Z0-9]*$'.
+- line 363, method getRepository, java:S6201: Replace this instanceof check and cast with 'instanceof DelegatingMetaDataFactory delegatingmetadatafactory' [related lines: 364]
+- line 365, method getRepository, java:S6201: Replace this instanceof check and cast with 'instanceof PersistenceMetaDataFactory persistencemetadatafactory' [related lines: 366]
+- line 466, method parse, java:S1181: Catch Exception instead of Throwable.
+- line 483, method parse, java:S1181: Catch Exception instead of Throwable.
+- line 520, java:S7476: A single-line comment should start with exactly two slashes, no more.
+- line 522, java:S7476: A single-line comment should start with exactly two slashes, no more.
+- line 580, method getSchemaSource, java:S3776: Refactor this method to reduce its Cognitive Complexity from 28 to the 15 allowed. [related lines: 587, 588, 591, 592, 594, 595, 597, 598, 600, 601, 604, 605, 608, 609, 617, 621, 624, 631, 634]
+- line 625, method getSchemaSource, java:S1135: Complete the task associated to this TODO comment.
+- line 635, method getSchemaSource, java:S1135: Complete the task associated to this TODO comment.
+- line 649, method getClassAttributeName, java:S1192: Define a constant instead of duplicating this literal "class" 4 times. [related lines: 1347, 1895, 2149]
+- line 688, method startSystemElement, java:S3776: Refactor this method to reduce its Cognitive Complexity from 16 to the 15 allowed. [related lines: 692, 693, 696, 697, 731, 733, 737, 739, 741, 743, 745, 750]
+- line 696, method startSystemElement, java:S6201: Replace this instanceof check and cast with 'instanceof MetaDataTag metadatatag' [related lines: 726]
+- line 696, method startSystemElement, java:S6201: Replace this instanceof check and cast with 'instanceof MetaDataTag metadatatag' [related lines: 697]
+- line 725, method startSystemElement, java:S6208: Merge the previous cases into this one using comma-separated label. [related lines: 719, 720, 721, 722, 723, 724]
+- line 761, method endSystemElement, java:S6201: Replace this instanceof check and cast with 'instanceof MetaDataTag metadatatag' [related lines: 762]
+- line 762, method endSystemElement, java:S131: Complete cases by adding the missing enum constants or add a default case to this switch.
+- line 792, method startSystemMappingElement, java:S1172: Remove these unused method parameters "name", "attrs".
+- line 800, method endSystemMappingElement, java:S1186: Add a nested comment explaining why this method is empty, throw an UnsupportedOperationException or complete the implementation.
+- line 805, method startClassElement, java:S3776: Refactor this method to reduce its Cognitive Complexity from 23 to the 15 allowed. [related lines: 809, 810, 813, 814, 919, 920, 921, 922, 925, 928, 931, 933, 935, 937, 939, 944]
+- line 813, method startClassElement, java:S6201: Replace this instanceof check and cast with 'instanceof MetaDataTag metadatatag' [related lines: 814]
+- line 813, method startClassElement, java:S6201: Replace this instanceof check and cast with 'instanceof MetaDataTag metadatatag' [related lines: 877]
+- line 861, method startClassElement, java:S6208: Merge the previous cases into this one using comma-separated label. [related lines: 860]
+- line 876, method startClassElement, java:S6208: Merge the previous cases into this one using comma-separated label. [related lines: 870, 871, 872, 873, 874, 875]
+- line 914, method startClassElement, java:S1135: Complete the task associated to this TODO comment.
+- line 931, method startClassElement, java:S2589: Remove this expression which always evaluates to "true" [related lines: 924, 926, 929]
+- line 955, method endClassElement, java:S6201: Replace this instanceof check and cast with 'instanceof MetaDataTag metadatatag' [related lines: 956]
+- line 956, method endClassElement, java:S131: Complete cases by adding the missing enum constants or add a default case to this switch.
+- line 1039, method startClassMappingElement, java:S1172: Remove these unused method parameters "name", "attrs".
+- line 1047, method endClassMappingElement, java:S1186: Add a nested comment explaining why this method is empty, throw an UnsupportedOperationException or complete the implementation.
+- line 1062, method startClass, java:S3776: Refactor this method to reduce its Cognitive Complexity from 46 to the 15 allowed. [related lines: 1066, 1069, 1077, 1081, 1082, 1083, 1091, 1096, 1097, 1098, 1100, 1101, 1104, 1115, 1120, 1124, 1125, 1133, 1142, 1144, 1147, 1153, 1156, 1158, 1164, 1168, 1170, 1172]
+- line 1083, method startClass, java:S1066: Merge this if statement with the enclosing one. [related lines: 1082]
+- line 1114, method startClass, java:S1854: Remove this useless assignment to local variable "access".
+- line 1116, method startClass, java:S1192: Use already-defined constant 'ELEM_ACCESS' instead of duplicating its value here. [related lines: 1560]
+- line 1199, method startClassMapping, java:S1186: Add a nested comment explaining why this method is empty, throw an UnsupportedOperationException or complete the implementation.
+- line 1207, method endClassMapping, java:S1186: Add a nested comment explaining why this method is empty, throw an UnsupportedOperationException or complete the implementation.
+- line 1232, method startFlushMode, java:S1172: Remove this unused method parameter "attrs".
+- line 1233, method startFlushMode, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 1269, method startSequenceGenerator, java:S1659: Declare "props" on a separate line.
+- line 1287, method startSequenceGenerator, java:S6201: Replace this instanceof check and cast with 'instanceof ClassMetaData classmetadata' [related lines: 1288]
+- line 1298, method endSequenceGenerator, java:S1186: Add a nested comment explaining why this method is empty, throw an UnsupportedOperationException or complete the implementation.
+- line 1328, method startEmbeddedId, java:S125: This block of commented-out lines of code should be removed.
+- line 1351, method startIdClass, java:S1181: Catch Exception instead of Throwable.
+- line 1364, method endIdClass, java:S1186: Add a nested comment explaining why this method is empty, throw an UnsupportedOperationException or complete the implementation.
+- line 1371, method startLob, java:S1172: Remove this unused method parameter "attrs".
+- line 1372, method startLob, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 1385, method endLob, java:S1186: Add a nested comment explaining why this method is empty, throw an UnsupportedOperationException or complete the implementation.
+- line 1393, method startGeneratedValue, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 1408, method endGeneratedValue, java:S1186: Add a nested comment explaining why this method is empty, throw an UnsupportedOperationException or complete the implementation.
+- line 1415, method startCascade, java:S1172: Remove this unused method parameter "attrs".
+- line 1415, method startCascade, java:S3776: Refactor this method to reduce its Cognitive Complexity from 19 to the 15 allowed. [related lines: 1417, 1423, 1424, 1427, 1428, 1434, 1436, 1442, 1444, 1446, 1448]
+- line 1416, method startCascade, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 1468, method setCascades, java:S131: Complete cases by adding the missing enum constants or add a default case to this switch.
+- line 1506, method parseField, java:S6201: Replace this instanceof check and cast with 'instanceof Field field' [related lines: 1507]
+- line 1581, method startFieldMapping, java:S1186: Add a nested comment explaining why this method is empty, throw an UnsupportedOperationException or complete the implementation.
+- line 1588, method endFieldMapping, java:S1186: Add a nested comment explaining why this method is empty, throw an UnsupportedOperationException or complete the implementation.
+- line 1636, method endStrategy, java:S1172: Remove this unused method parameter "strategy".
+- line 1667, method parseStrategy, java:S1192: Define a constant instead of duplicating this literal "fetch" 8 times. [related lines: 1693, 1729, 1758, 1782, 1816, 1854, 2683]
+- line 1669, method parseStrategy, java:S1192: Define a constant instead of duplicating this literal "EAGER" 6 times. [related lines: 1695, 1784, 1818, 1856, 2685]
+- line 1692, method parseBasic, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 1702, method parseEmbedded, java:S1172: Remove this unused method parameter "attrs".
+- line 1710, method parseEmbedded, java:S125: This block of commented-out lines of code should be removed.
+- line 1721, method assertPC, java:S1192: Define a constant instead of duplicating this literal "bad-meta-anno" 4 times. [related lines: 1807, 1851, 2698]
+- line 1738, method parseOneToOne, java:S1192: Define a constant instead of duplicating this literal "target-entity" 4 times. [related lines: 1767, 1786, 1820]
+- line 1743, method parseOneToOne, java:S2130: Use "Boolean.parseBoolean" for this string-to-boolean conversion.
+- line 1802, method assertPCCollection, java:S128: End this switch case with an unconditional break, return or throw statement.
+- line 1802, method assertPCCollection, java:S6208: Merge the previous cases into this one using comma-separated label. [related lines: 1800, 1801]
+- line 1825, method parseOneToMany, java:S2130: Use "Boolean.parseBoolean" for this string-to-boolean conversion.
+- line 1862, method parseElementCollection, java:S125: This block of commented-out lines of code should be removed.
+- line 1872, method startMapKey, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 1890, method startMapKeyClass, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 1913, method endOrderBy, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 1920, method endOrderBy, java:S1066: Merge this if statement with the enclosing one. [related lines: 1916]
+- line 1920, method endOrderBy, java:S7158: Use "isEmpty()" to check whether a "String" is empty or not.
+- line 1937, method startNamedQuery, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 1972, method startNamedQuery, java:S6201: Replace this instanceof check and cast with 'instanceof ClassMetaData classmetadata' [related lines: 1973]
+- line 2000, method processNamedQueryLockModeType, java:S1066: Merge this if statement with the enclosing one. [related lines: 1999]
+- line 2014, method endNamedQuery, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2018, method startQueryString, java:S1172: Remove this unused method parameter "attrs".
+- line 2024, method endQueryString, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2033, method startQueryHint, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2039, method endQueryHint, java:S1186: Add a nested comment explaining why this method is empty, throw an UnsupportedOperationException or complete the implementation.
+- line 2079, method startNamedNativeQuery, java:S6201: Replace this instanceof check and cast with 'instanceof ClassMetaData classmetadata'
+- line 2097, method endNamedNativeQuery, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2104, method startEntityListeners, java:S1172: Remove this unused method parameter "attrs".
+- line 2105, method startEntityListeners, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2122, method startExcludeDefaultListeners, java:S1172: Remove this unused method parameter "attrs".
+- line 2123, method startExcludeDefaultListeners, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2134, method startExcludeSuperclassListeners, java:S1172: Remove this unused method parameter "attrs".
+- line 2135, method startExcludeSuperclassListeners, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2147, method startEntityListener, java:S3776: Refactor this method to reduce its Cognitive Complexity from 17 to the 15 allowed. [related lines: 2150, 2151, 2153, 2162, 2165, 2168, 2171, 2172, 2174, 2176, 2178]
+- line 2166, method startEntityListener, java:S1905: Remove this unnecessary cast to "Collection[]".
+- line 2185, method endEntityListener, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2197, method startCallback, java:S3776: Refactor this method to reduce its Cognitive Complexity from 32 to the 15 allowed. [related lines: 2199, 2202, 2209, 2213, 2215, 2218, 2221, 2226, 2230, 2234, 2235, 2240, 2246, 2252, 2257, 2262, 2269, 2275]
+- line 2198, method startCallback, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2209, method startCallback, java:S1155: Use isEmpty() to check whether the collection is empty or not.
+- line 2219, method startCallback, java:S1905: Remove this unnecessary cast to "Collection[]".
+- line 2257, method startCallback, java:S6201: Replace this instanceof check and cast with 'instanceof MethodLifecycleCallbacks methodlifecyclecallbacks' [related lines: 2258]
+- line 2314, method startOrderColumn, java:S1172: Remove this unused method parameter "attrs".
+- line 2368, method addDeferredEmbeddableMetaData, java:S1155: Use isEmpty() to check whether the collection is empty or not.
+- line 2433, method applyDeferredEmbeddableOverrides, java:S1186: Add a nested comment explaining why this method is empty, throw an UnsupportedOperationException or complete the implementation.
+- line 2440, method addToParseList, java:S1319: The type of "parseList" should be an interface such as "List" rather than the implementation "ArrayList".
+- line 2459, method parseListContains, java:S1155: Use isEmpty() to check whether the collection is empty or not.
+- line 2467, method getParseList, java:S1319: The return type of this method should be an interface such as "List" rather than the implementation "ArrayList".
+- line 2532, method startDatastoreId, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2550, method startDataCache, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2609, method parseExtendedStrategy, java:S131: Complete cases by adding the missing enum constants or add a default case to this switch.
+- line 2634, method parseExtendedBasic, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2636, method parseExtendedBasic, java:S1135: Complete the task associated to this TODO comment.
+- line 2641, method parseExtendedEmbedded, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2643, method parseExtendedEmbedded, java:S1135: Complete the task associated to this TODO comment.
+- line 2647, method parseExtendedOneToOne, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2649, method parseExtendedOneToOne, java:S1135: Complete the task associated to this TODO comment.
+- line 2653, method parseExtendedManyToOne, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2655, method parseExtendedManyToOne, java:S1135: Complete the task associated to this TODO comment.
+- line 2659, method parseExtendedManyToMany, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2661, method parseExtendedManyToMany, java:S1135: Complete the task associated to this TODO comment.
+- line 2665, method parseExtendedOneToMany, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2667, method parseExtendedOneToMany, java:S1135: Complete the task associated to this TODO comment.
+- line 2672, method parseExtendedElementCollection, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2674, method parseExtendedElementCollection, java:S1135: Complete the task associated to this TODO comment.
+- line 2682, method parsePersistent, java:S1135: Complete the task associated to this TODO comment.
+- line 2688, method parsePersistent, java:S131: Add a default case to this switch.
+- line 2689, method parsePersistent, java:S128: End this switch case with an unconditional break, return or throw statement.
+- line 2697, method parsePersistent, java:S6208: Merge the previous cases into this one using comma-separated label. [related lines: 2696]
+- line 2707, method parsePersistentCollection, java:S1135: Complete the task associated to this TODO comment.
+- line 2715, method parsePersistentMap, java:S1135: Complete the task associated to this TODO comment.
+- line 2737, method parseStrategy, java:S1186: Add a nested comment explaining why this method is empty, throw an UnsupportedOperationException or complete the implementation.
+- line 2742, method startReadOnly, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2760, method parseDependentAttr, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2774, method parseElementDependentAttr, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2789, method parseKeyDependentAttr, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2806, method parseElementClassCriteriaAttr, java:S125: This block of commented-out lines of code should be removed. [related lines: 2807, 2808, 2809, 2810, 2811]
+- line 2819, method parseTypeAttr, java:S1192: Define a constant instead of duplicating this literal ".class" 3 times. [related lines: 2842, 2856]
+- line 2829, method parseLRSAttr, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2904, method parseInverseLogicalAttr, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2912, method parseEagerFetchModeAttr, java:S1186: Add a nested comment explaining why this method is empty, throw an UnsupportedOperationException or complete the implementation.
+- line 2916, method startExternalValues, java:S1172: Remove this unused method parameter "attrs".
+- line 2917, method startExternalValues, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2925, method endExternalValues, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2932, method startExternalValue, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2934, method startExternalValue, java:S7158: Use "isEmpty()" to check whether a "StringBuffer" is empty or not.
+- line 2944, method startExternalizer, java:S1172: Remove this unused method parameter "attrs".
+- line 2945, method startExternalizer, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2947, method startExternalizer, java:S3400: Remove this method and declare a constant for this value.
+- line 2951, method endExternalizer, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2958, method startFactory, java:S1172: Remove this unused method parameter "attrs".
+- line 2959, method startFactory, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2961, method startFactory, java:S3400: Remove this method and declare a constant for this value.
+- line 2965, method endFactory, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2972, method startFetchGroups, java:S1172: Remove this unused method parameter "attrs".
+- line 2973, method startFetchGroups, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2981, method startFetchGroup, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2993, method endFetchGroup, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 2996, method endFetchGroup, java:S1155: Use isEmpty() to check whether the collection is empty or not.
+- line 3002, method endFetchGroup, java:S1155: Use isEmpty() to check whether the collection is empty or not.
+- line 3014, method startFetchAttribute, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 3027, method startReferencedFetchGroup, java:S1172: Remove this unused method parameter "attrs".
+- line 3028, method startReferencedFetchGroup, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.
+- line 3038, method endReferencedFetchGroup, java:S1130: Remove the declaration of thrown exception 'org.xml.sax.SAXException', as it cannot be thrown from method's body.

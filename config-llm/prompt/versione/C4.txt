@@ -1,0 +1,12 @@
+You are an expert Java developer. I want to improve the maintainability of the attached C_0 class (VersionMappingInfo.txt).
+
+Create C_4 without changing C_0 functionality and by removing the following smells, reported by the SonarCloud diagnostic:
+- line 89, method getMultiTableColumns, java:S3824: Replace this "Map.containsKey()" with a call to "Map.computeIfAbsent()". [related lines: 90]
+
+Make sure C_4 passes the following tests: the ones in the attached file c4_tests.txt.
+
+Do not include in C_4 changes different from what I asked. In fact, consider that C_4 should replace C_0 and work with the other components of the system as C_0 currently does.
+
+This is an important request; take all the time you need to provide a complete and accurate answer to this request.
+
+Reply with the complete source code of the class, without abbreviations, keeping the package and the class name VersionMappingInfo.

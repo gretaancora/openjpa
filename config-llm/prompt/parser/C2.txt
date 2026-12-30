@@ -1,0 +1,11 @@
+You are an expert Java developer. I want to improve the maintainability of the attached C_0 class (XMLPersistenceMetaDataParser.txt).
+
+Create C_2 without changing C_0 functionality and by removing the following smells: the ones in the attached file smell.txt, which reports the SonarCloud diagnostic.
+
+Make sure C_2 passes the following tests: the ones in the attached file c2_tests.txt.
+
+Do not include in C_2 changes different from what I asked. In fact, consider that C_2 should replace C_0 and work with the other components of the system as C_0 currently does.
+
+This is an important request; take all the time you need to provide a complete and accurate answer to this request.
+
+Reply with the complete source code of the class, without abbreviations, keeping the package and the class name XMLPersistenceMetaDataParser. If it does not fit in one reply, stop at the end of a method and wait for me to ask you to continue.
