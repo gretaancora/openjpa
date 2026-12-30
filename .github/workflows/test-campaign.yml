@@ -19,9 +19,14 @@ on:
         description: "Filtro dei test per Surefire e PIT, per esempio '*WhiteBoxTest' o '*MutationTest'; vuoto = tutti i test (PIT: *WhiteBoxTest)"
         type: string
         default: ''
+      variant:
+        description: "Variante delle classi sotto test: c1, c2, c3 o c4 (cartelle src/variants); vuoto = classi originali"
+        type: string
+        default: ''
 
+# un lancio ne annulla un altro solo se riguarda la stessa variante
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.variant }}
   cancel-in-progress: true
 
 env:
@@ -60,19 +65,22 @@ jobs:
       - name: Build e test
         env:
           TEST_FILTER: ${{ inputs.tests }}
+          VARIANT: ${{ inputs.variant }}
         run: |
           if [ -n "$TEST_FILTER" ]; then
-            mvn -B clean install --file pom.xml -Dmaven.test.failure.ignore=true \
+            mvn -B clean install --file pom.xml ${VARIANT:+"-Dvariant=$VARIANT"} -Dmaven.test.failure.ignore=true \
               -Dtest="$TEST_FILTER" -Dsurefire.failIfNoSpecifiedTests=false
           else
-            mvn -B clean install --file pom.xml -Dmaven.test.failure.ignore=true
+            mvn -B clean install --file pom.xml ${VARIANT:+"-Dvariant=$VARIANT"} -Dmaven.test.failure.ignore=true
           fi
       - name: Riepilogo dei test
         if: always()
         env:
           TEST_FILTER: ${{ inputs.tests }}
+          VARIANT: ${{ inputs.variant }}
         run: |
           echo "### Test (Java ${{ matrix.java }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "Classi sotto test: ${VARIANT:-originali}" >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$TEST_FILTER" ]; then
             echo "Filtro dei test: \`$TEST_FILTER\`" >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -83,7 +91,7 @@ jobs:
         if: always() && matrix.java == 17
         uses: actions/upload-artifact@v6
         with:
-          name: surefire-reports
+          name: surefire-reports${{ inputs.variant && format('-{0}', inputs.variant) || '' }}
           path: |
             openjpa-persistence/target/surefire-reports/
             openjpa-jdbc/target/surefire-reports/
@@ -92,7 +100,7 @@ jobs:
         if: always() && matrix.java == 17
         uses: actions/upload-artifact@v6
         with:
-          name: jacoco-reports
+          name: jacoco-reports${{ inputs.variant && format('-{0}', inputs.variant) || '' }}
           path: |
             openjpa-persistence/target/site/jacoco/
             openjpa-jdbc/target/site/jacoco/
@@ -120,7 +128,9 @@ jobs:
           key: cache-17
           restore-keys: cache-17
       - name: Build
-        run: mvn -B install -DskipTests --file pom.xml
+        env:
+          VARIANT: ${{ inputs.variant }}
+        run: mvn -B install -DskipTests --file pom.xml ${VARIANT:+"-Dvariant=$VARIANT"}
       # Con l'input tests PIT usa le classi di test che corrispondono al filtro, le stesse di Surefire;
       # senza, quelle indicate nei pom (pit.targetTests, cioe' le suite *WhiteBoxTest). PIT confronta il
       # filtro con il nome completo della classe, package compreso: per questo deve iniziare con *.
@@ -129,19 +139,20 @@ jobs:
       - name: PIT
         env:
           TEST_FILTER: ${{ inputs.tests }}
+          VARIANT: ${{ inputs.variant }}
         run: |
           if [ -n "$TEST_FILTER" ]; then
             case "$TEST_FILTER" in *Llm*) SKIP_FAILING=true ;; *) SKIP_FAILING=false ;; esac
-            mvn -B -Ppit -pl openjpa-persistence,openjpa-jdbc verify -Dpit.targetTests="$TEST_FILTER" \
-              -Dpit.skipFailingTests="$SKIP_FAILING"
+            mvn -B -Ppit -pl openjpa-persistence,openjpa-jdbc verify ${VARIANT:+"-Dvariant=$VARIANT"} \
+              -Dpit.targetTests="$TEST_FILTER" -Dpit.skipFailingTests="$SKIP_FAILING"
           else
-            mvn -B -Ppit -pl openjpa-persistence,openjpa-jdbc verify
+            mvn -B -Ppit -pl openjpa-persistence,openjpa-jdbc verify ${VARIANT:+"-Dvariant=$VARIANT"}
           fi
       - name: Report PIT
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: pit-reports
+          name: pit-reports${{ inputs.variant && format('-{0}', inputs.variant) || '' }}
           path: |
             openjpa-persistence/target/pit-reports/
             openjpa-jdbc/target/pit-reports/

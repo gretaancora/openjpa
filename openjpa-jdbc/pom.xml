@@ -145,6 +145,107 @@
     </dependencies>
 
     <profiles>
+        <!-- Milestone 4: variante della classe sotto test (mvn -Dvariant=c1 ...). Dopo la compilazione normale
+             la variante sovrascrive l'originale in target/classes, quindi test, JaCoCo e PIT vedono lei.
+             Serve "clean" ogni volta che si cambia variante -->
+        <profile>
+            <id>variant</id>
+            <activation>
+                <property>
+                    <name>variant</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <!-- se la variante non esiste la build si ferma, invece di misurare in silenzio l'originale -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>variante-presente</id>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireFilesExist>
+                                            <files>
+                                                <file>${project.basedir}/src/variants/${variant}/main/java/org/apache/openjpa/jdbc/meta/VersionMappingInfo.java</file>
+                                            </files>
+                                        </requireFilesExist>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <!-- toglie l'originale compilato: altrimenti Maven crede le classi aggiornate e salta la variante -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-clean-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>togli-originale</id>
+                                <phase>process-classes</phase>
+                                <goals>
+                                    <goal>clean</goal>
+                                </goals>
+                                <configuration>
+                                    <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                                    <filesets>
+                                        <fileset>
+                                            <directory>${project.build.outputDirectory}</directory>
+                                            <includes>
+                                                <include>org/apache/openjpa/jdbc/meta/VersionMappingInfo.class</include>
+                                                <include>org/apache/openjpa/jdbc/meta/VersionMappingInfo$*.class</include>
+                                            </includes>
+                                        </fileset>
+                                    </filesets>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-compiler-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>compila-variante</id>
+                                <phase>generate-test-sources</phase>
+                                <goals>
+                                    <goal>compile</goal>
+                                </goals>
+                                <configuration>
+                                    <compileSourceRoots>
+                                        <compileSourceRoot>${project.basedir}/src/variants/${variant}/main/java</compileSourceRoot>
+                                    </compileSourceRoots>
+                                    <proc>none</proc>
+                                    <useIncrementalCompilation>false</useIncrementalCompilation>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>test-della-variante</id>
+                                <phase>generate-test-sources</phase>
+                                <goals>
+                                    <goal>add-test-source</goal>
+                                </goals>
+                                <configuration>
+                                    <sources>
+                                        <source>src/variants/${variant}/test/java</source>
+                                    </sources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <!-- Milestone 4: mutation testing con PIT, eseguito solo su richiesta (mvn -Ppit ... verify) -->
         <profile>
             <id>pit</id>

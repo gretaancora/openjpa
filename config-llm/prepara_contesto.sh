@@ -2,12 +2,14 @@
 # Crea i file di contesto da allegare a Copilot, a partire dal codice del repository.
 # Copilot accetta al massimo 3 allegati: per ogni classe crea code.txt, api.txt, api_class.txt e spec.txt,
 # di cui ogni prompt usa al massimo tre.
-# Uso, dalla cartella principale del repository: bash config-llm/prepara_contesto.sh
+# Uso, dalla cartella principale del repository: bash config-llm/prepara_contesto.sh [variante]
+# Con una variante (c1, c2...) la classe sotto test e' quella di src/variants e i file vanno in contesto/<variante>.
 # Serve un JDK 17 o superiore (java, non solo il JRE) e la rete per scaricare la specifica.
 set -euo pipefail
 
 QUI=$(cd "$(dirname "$0")" && pwd)
-OUT=$QUI/contesto
+VARIANTE=${1:-}
+OUT=$QUI/contesto${VARIANTE:+/$VARIANTE}
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 rm -rf "$OUT"
@@ -18,6 +20,12 @@ KERNEL=openjpa-kernel/src/main/java/org/apache/openjpa
 LIB=openjpa-lib/src/main/java/org/apache/openjpa/lib
 PERS=openjpa-persistence/src/main/java/org/apache/openjpa/persistence
 XSD=openjpa-persistence/src/main/resources/org/apache/openjpa/persistence/orm_3_2.xsd.rsrc
+PARSER=$PERS/XMLPersistenceMetaDataParser.java
+VERSIONE=$JDBC/meta/VersionMappingInfo.java
+if [ -n "$VARIANTE" ]; then
+  PARSER=${PARSER/src\/main/src\/variants\/$VARIANTE\/main}
+  VERSIONE=${VERSIONE/src\/main/src\/variants\/$VARIANTE\/main}
+fi
 MANUALE=openjpa-project/src/docs/asciidoc
 JPA=https://raw.githubusercontent.com/jakartaee/persistence/3.2-3.2.0-RELEASE
 
@@ -72,7 +80,7 @@ scarica api/src/main/java/jakarta/persistence/Entity.java
 P=$OUT/parser
 
 # Codice: per prima la parte della classe con i 4 metodi sotto test, poi il resto e le superclassi.
-dividi $PERS/XMLPersistenceMetaDataParser.java "$TMP/parser" \
+dividi "$PARSER" "$TMP/parser" \
   '^    protected boolean startClass\(' '^    private void storeCallbacks\('
 {
   for n in 2 1 3; do
@@ -84,7 +92,7 @@ dividi $PERS/XMLPersistenceMetaDataParser.java "$TMP/parser" \
 } > "$P/code.txt"
 
 # La stessa classe e le superclassi, solo firme e Javadoc (per Z2).
-api "$PERS/XMLPersistenceMetaDataParser.java+startCallback,parseField" $LIB/meta/CFMetaDataParser.java \
+api "$PARSER+startCallback,parseField" $LIB/meta/CFMetaDataParser.java \
   $LIB/meta/XMLMetaDataParser.java > "$P/api_class.txt"
 
 # Collaboratori, solo firme e Javadoc.
@@ -125,11 +133,11 @@ api $KERNEL/meta/{SequenceMetaData,ClassMetaData,FieldMetaData,MetaDataModes,Acc
 V=$OUT/versione
 
 {
-  intero $JDBC/meta/VersionMappingInfo.java
+  intero "$VERSIONE"
   intero $JDBC/meta/MappingInfo.java
 } > "$V/code.txt"
 
-api $JDBC/meta/{VersionMappingInfo,MappingInfo}.java > "$V/api_class.txt"
+api "$VERSIONE" $JDBC/meta/MappingInfo.java > "$V/api_class.txt"
 
 api $JDBC/meta/{Version,VersionStrategy,Strategy,ClassMapping,ClassMappingInfo,MappingRepository}.java \
   $JDBC/meta/strats/{SuperclassVersionStrategy,NoneVersionStrategy,NumberVersionStrategy}.java \

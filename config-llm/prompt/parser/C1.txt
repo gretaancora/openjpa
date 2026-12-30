@@ -6,4 +6,4 @@ Do not include in C_1 changes different from what I asked. In fact, consider tha
 
 This is an important request; take all the time you need to provide a complete and accurate answer to this request.
 
-Reply with the complete source code of the class, without abbreviations, keeping the package and the class name XMLPersistenceMetaDataParser. If it does not fit in one reply, stop at the end of a method and wait for me to ask you to continue.
+Reply with the complete source code of the class in Java code blocks, without abbreviations, keeping the package and the class name XMLPersistenceMetaDataParser. If it does not fit in one reply, stop at the end of a method and wait for me to ask you to continue.
