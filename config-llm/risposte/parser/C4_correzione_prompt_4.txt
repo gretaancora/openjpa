@@ -1,0 +1,50 @@
+The class compiles, but 91 of the 93 attached tests fail. These are the errors, each with one stack trace (OpenJPA lines only) and the tests that give it:
+
+ChiamataNonPrevista: Chiamata a un collaboratore senza stub: OpenJPAConfiguration.newMetaDataRepositoryInstance[]. Va aggiunto uno stub coerente con il codice del collaboratore.
+    at org.apache.openjpa.persistence.XMLPersistenceMetaDataParser.getRepository(XMLPersistenceMetaDataParser.java:360)
+    at org.apache.openjpa.persistence.XMLPersistenceMetaDataParser.resetAnnotationParser(XMLPersistenceMetaDataParser.java:1053)
+    at org.apache.openjpa.persistence.XMLPersistenceMetaDataParser.startClass(XMLPersistenceMetaDataParser.java:1066)
+    at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserParseFieldMutationTest.classeCorrente
+    at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserParseFieldMutationTest.b1CampoSenzaAccess
+Tests in XMLPersistenceMetaDataParserParseFieldMutationTest: b1CampoSenzaAccess, b2AccessField, b4ProprietaInClasseProperty, b5AccessFieldSuClasseProperty, b6CampoTransientMappatoInXml, b7SecondoCampoStessaClasse, b8CampoMappedSuperclass, b9CampoEmbeddable, r2MembroInesistente, r3PropertySuSoloCampo, w10ElementoCorrenteERestituito, w11Commento, w12PuntoDiEstensioneMapping, w1SoloModalitaMetadati, w2SoloModalitaMapping, w3AttributoGenerico, w4EntitaSuObject, w5CambiaAccessoDiUnAttributoPresente, w6AttributoConConvertitore, w7RelazioneSenzaCascade, w8MappaSenzaCascade, w9PosizioneNellElenco
+Tests in XMLPersistenceMetaDataParserParseFieldTest: r1NameAssente
+Tests in XMLPersistenceMetaDataParserStartCallbackMutationTest: b1PrePersistMetodoPrivato, b2PostPersist, b3TuttiGliEventi, b4StessoMetodoPerDueEventi, b5CallbackSuMappedSuperclass, b6XmlSostituisceAnnotazioneStessoEvento, b7StessoMetodoStessoEvento, b8StessoMetodoEventoDiverso, r2MetodoInesistente, r3MetodoConParametro, r6SecondoMetodoStessoEvento, w10ListenerPrimaDelCallbackEreditato, w1SoloModalitaMapping, w2ListenerDellEntita, w3ListenerStessoMetodoDellAnnotazione, w4PiuListenerStessoEvento, w5ListenerDiDefault, w6ListenerDiDefaultParsingAnnidato, w7ListenerSecondoMetodoStessoEvento, w8CallbackDellEntitaParsingAnnidato, w9ListenerParametroNonAmmesso
+Tests in XMLPersistenceMetaDataParserStartCallbackTest: r1MethodNameAssente
+Tests in XMLPersistenceMetaDataParserStartClassMutationTest: b1EntityTuttiGliAttributi, b2EntitySoloClass, b3MappedSuperclass, b4Embeddable, b6XmlSovrascriveAnnotazioni, b7RestanoLeAnnotazioni, b8MetadataCompleteIgnoraAnnotazioni, r2ClasseInesistente, w10SoloModalitaMetadati, w11SoloModalitaMapping, w12ElementoRilettoModalitaMetadati, w13SecondaPassataModalitaMapping, w14ElementoRilettoModalitaMapping, w15DefinizioneDuplicataLogAttivo, w16DefinizioneDuplicataLogDisattivato, w17RestituitoEOrigine, w18PosizioneNellElenco, w19MetadataCompleteDellaClassePrecedente, w1XmlMappingMetadataComplete, w20ModalitaMetadatiDopoMapping, w21CampoNonElencato, w22ClassLoaderDAmbiente, w23EmbeddableDopoLEntita, w24PuntoDiEstensioneMapping, w25ModalitaQueryRegistrata, w26Commento, w2ClasseNellaListaDiParsing, w3ModalitaQueryConAnnotazioni, w4ModalitaQuerySenzaAnnotazioni, w5ModalitaQueryMetadataComplete, w6LogTraceAttivo, w7MetadatiPresentiNonCaricati, w8MetadataCompleteConCampi, w9PosizioneNelDocumento
+
+MultipleFailuresError: 
+Multiple Failures (5 failures)
+	org.opentest4j.AssertionFailedError: sequenza del database ==> expected: <SEQ_ORD> but was: <SEQ_ANN>
+	org.opentest4j.AssertionFailedError: initial value ==> expected: <10> but was: <5>
+	org.opentest4j.AssertionFailedError: allocate ==> expected: <20> but was: <5>
+	org.opentest4j.AssertionFailedError: schema ==> expected: <VENDITE> but was: <null>
+	org.opentest4j.AssertionFailedError: catalog ==> expected: <CAT1> but was: <null>
+    at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserStartSequenceGeneratorMutationTest.verificaValoriB1
+    at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserStartSequenceGeneratorMutationTest.b10SostituisceGeneratoreDaAnnotazione
+Tests in XMLPersistenceMetaDataParserStartSequenceGeneratorMutationTest: b10SostituisceGeneratoreDaAnnotazione, w2LogAttivi
+
+MultipleFailuresError: 
+Multiple Failures (5 failures)
+	org.opentest4j.AssertionFailedError: sequenza del database ==> expected: <SEQ_ORD> but was: <null>
+	org.opentest4j.AssertionFailedError: initial value ==> expected: <10> but was: <7>
+	org.opentest4j.AssertionFailedError: allocate ==> expected: <20> but was: <15>
+	org.opentest4j.AssertionFailedError: schema ==> expected: <VENDITE> but was: <null>
+	org.opentest4j.AssertionFailedError: catalog ==> expected: <CAT1> but was: <null>
+    at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserStartSequenceGeneratorMutationTest.verificaValoriB1
+    at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserStartSequenceGeneratorMutationTest.b11SostituisceTableGeneratorDaAnnotazione
+Tests in XMLPersistenceMetaDataParserStartSequenceGeneratorMutationTest: b11SostituisceTableGeneratorDaAnnotazione
+
+AssertionFailedError: generatori nel repository ==> expected: <1> but was: <0>
+    at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserStartSequenceGeneratorMutationTest.b1TuttiGliAttributiValidi
+Tests in XMLPersistenceMetaDataParserStartSequenceGeneratorMutationTest: b1TuttiGliAttributiValidi, b2OrdinePermutatoEValoriEstremi, b7SchemaCatalogVuotiEOptions, w3DentroEntita
+
+AssertionFailedError: nessun generatore di nome GEN_ORD nel repository ==> expected: not <null>
+    at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserStartSequenceGeneratorMutationTest.generatore
+    at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserStartSequenceGeneratorMutationTest.b4InitialValueMaxAllocationSizeUno
+Tests in XMLPersistenceMetaDataParserStartSequenceGeneratorMutationTest: b4InitialValueMaxAllocationSizeUno, b5PluginPredefinito, b6ClasseSenzaParentesiESequenzaDelDatabase, w4PosizioneNelDocumento
+
+AssertionFailedError: origine del generatore ==> expected: <2> but was: <1>
+    at org.apache.openjpa.persistence.XMLPersistenceMetaDataParserStartSequenceGeneratorMutationTest.w5OrigineXml
+Tests in XMLPersistenceMetaDataParserStartSequenceGeneratorMutationTest: w5OrigineXml
+
+Fix only what makes these tests fail. Reply with the complete source code of the class.

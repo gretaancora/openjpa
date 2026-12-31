@@ -1,0 +1,6 @@
+The class does not compile. These are the errors reported by the compiler:
+
+XMLPersistenceMetaDataParser.java:[1751,29] incompatible types: org.apache.openjpa.meta.FieldMetaData cannot be converted to boolean
+XMLPersistenceMetaDataParser.java:[1833,43] incompatible types: org.apache.openjpa.meta.ValueMetaData cannot be converted to boolean
+
+Fix only what prevents compilation. Reply with the complete source code of the class.
